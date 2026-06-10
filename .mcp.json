@@ -1,0 +1,9 @@
+{
+  "skyfall-neo4j": {
+    "type": "sse",
+    "url": "http://10.120.5.90:9001/sse",
+    "headers": {
+      "Authorization": "Bearer xxxx"
+    }
+  }
+}

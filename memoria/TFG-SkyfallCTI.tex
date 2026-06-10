@@ -1,0 +1,2271 @@
+% Memoria TFG Skyfall-CTI
+\documentclass[a4paper,11pt]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,english]{babel}
+\usepackage{csquotes}
+\usepackage{carlito}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{geometry}
+\geometry{a4paper,left=2.5cm,right=2.5cm,top=3cm,bottom=3cm,headheight=14pt}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{graphicx}
+\usepackage{svg}
+\usepackage{pdflscape}
+\usepackage{subcaption}
+\definecolor{tfgblue}{RGB}{51,102,153}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,positioning,arrows.meta,fit,backgrounds}
+% Actor UML (figura de palo) como pic reutilizable
+\tikzset{
+  uml actor/.pic={
+    \draw[line width=0.6pt] (0,0) circle (2.2mm);
+    \draw[line width=0.6pt] (0,-0.22) -- (0,-0.85);
+    \draw[line width=0.6pt] (-0.35,-0.45) -- (0.35,-0.45);
+    \draw[line width=0.6pt] (0,-0.85) -- (-0.3,-1.3);
+    \draw[line width=0.6pt] (0,-0.85) -- (0.3,-1.3);
+  }
+}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,keywordstyle=\color{blue}\bfseries,commentstyle=\color{gray}\itshape,stringstyle=\color{red},numbers=left,numberstyle=\tiny\color{gray},stepnumber=1,numbersep=8pt,backgroundcolor=\color{gray!10},frame=single,rulecolor=\color{black!30},breaklines=true,captionpos=b,tabsize=2,showstringspaces=false}
+\usepackage[ruled,vlined,linesnumbered,spanish]{algorithm2e}
+\SetAlgorithmName{Algoritmo}{algoritmo}{Índice de algoritmos}
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{40pt}
+\usepackage[style=ieee,citestyle=numeric-comp,sorting=none,backend=bibtex]{biblatex}
+\addbibresource{referencias.bib}
+\addbibresource{bibliografia.bib}
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburlucpenalty}{9000}
+\setcounter{biburllcpenalty}{9000}
+\usepackage[pdfencoding=auto]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=green!50!black,urlcolor=blue!70!black,pdftitle={Creación de un repositorio de inteligencia de amenazas basado en grafos y OSINT y consultable mediante MCP},pdfauthor={Carlos Solana Melero},pdfsubject={Trabajo Fin de Grado},pdfkeywords={inteligencia de amenazas, grafos, OSINT, MCP, STIX, Neo4j},bookmarksnumbered=true,bookmarksopen=true,bookmarksopenlevel=1}
+\usepackage[spanish,capitalize]{cleveref}
+\crefname{figure}{figura}{figuras}\Crefname{figure}{Figura}{Figuras}
+\crefname{table}{tabla}{tablas}\Crefname{table}{Tabla}{Tablas}
+\crefname{equation}{ecuación}{ecuaciones}\Crefname{equation}{Ecuación}{Ecuaciones}
+\crefname{chapter}{capítulo}{capítulos}\Crefname{chapter}{Capítulo}{Capítulos}
+\crefname{section}{sección}{secciones}\Crefname{section}{Sección}{Secciones}
+\crefname{listing}{código}{códigos}\Crefname{listing}{Código}{Códigos}
+\crefname{algorithm}{algoritmo}{algoritmos}\Crefname{algorithm}{Algoritmo}{Algoritmos}
+% Renombrar floats: Cuadro->Tabla y Listings->Código
+\addto\captionsspanish{%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\listtablename}{Índice de tablas}%
+}
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Índice de código}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\thepage}
+\fancyhead[RE]{\leftmark}
+\fancyhead[LO]{\rightmark}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}}
+\usepackage[toc,page]{appendix}
+\renewcommand{\appendixtocname}{Anexos}
+\renewcommand{\appendixpagename}{Anexos}
+\usepackage[acronym,toc,numberedsection=autolabel]{glossaries}
+\makeglossaries
+\newacronym{cti}{CTI}{\emph{Cyber Threat Intelligence}}
+\newacronym{ioc}{IOC}{\emph{Indicator of Compromise}}
+\newacronym{ttp}{TTP}{\emph{Tactics, Techniques and Procedures}}
+\newacronym{apt}{APT}{\emph{Advanced Persistent Threat}}
+\newacronym{cve}{CVE}{\emph{Common Vulnerabilities and Exposures}}
+\newacronym{kev}{KEV}{\emph{Known Exploited Vulnerabilities}}
+\newacronym{cwe}{CWE}{\emph{Common Weakness Enumeration}}
+\newacronym{sco}{SCO}{\emph{STIX Cyber-observable Object}}
+\newacronym{ens}{ENS}{Esquema Nacional de Seguridad}
+\newacronym{ccn}{CCN-CERT}{Centro Criptológico Nacional}
+\newacronym{ics}{ICS}{\emph{Industrial Control Systems}}
+\newacronym{smb}{SMB}{\emph{Server Message Block}}
+\newacronym{stix}{STIX}{\emph{Structured Threat Information Expression}}
+\newacronym{sro}{SRO}{\emph{STIX Relationship Object}}
+\newacronym{taxii}{TAXII}{\emph{Trusted Automated eXchange of Indicator Information}}
+\newacronym{osint}{OSINT}{\emph{Open Source Intelligence}}
+\newacronym{mcp}{MCP}{\emph{Model Context Protocol}}
+\newacronym{llm}{LLM}{\emph{Large Language Model}}
+\newacronym{rag}{RAG}{\emph{Retrieval-Augmented Generation}}
+\newacronym{spa}{SPA}{\emph{Single Page Application}}
+\newacronym{asn}{ASN}{\emph{Autonomous System Number}}
+\newacronym{tlp}{TLP}{\emph{Traffic Light Protocol}}
+\newacronym{xsiam}{XSIAM}{\emph{Extended Security Intelligence and Automation Management}}
+\newacronym{soar}{SOAR}{\emph{Security Orchestration, Automation and Response}}
+\newacronym{tfg}{TFG}{Trabajo de Fin de Grado}
+\newacronym{sse}{SSE}{\emph{Server-Sent Events}}
+\newacronym{api}{API}{\emph{Application Programming Interface}}
+\newacronym{rest}{REST}{\emph{Representational State Transfer}}
+\newacronym{jwt}{JWT}{\emph{JSON Web Token}}
+\newacronym{tls}{TLS}{\emph{Transport Layer Security}}
+\newacronym{mitre}{MITRE ATT\&CK}{\emph{MITRE Adversarial Tactics, Techniques and Common Knowledge}}
+\newacronym{cisa}{CISA}{\emph{Cybersecurity and Infrastructure Security Agency}}
+\newacronym{cvss}{CVSS}{\emph{Common Vulnerability Scoring System}}
+\newacronym{nvd}{NVD}{\emph{National Vulnerability Database}}
+\newacronym{ip}{IP}{\emph{Internet Protocol}}
+\newacronym{url}{URL}{\emph{Uniform Resource Locator}}
+\newacronym{dns}{DNS}{\emph{Domain Name System}}
+\newacronym{otx}{OTX}{\emph{Open Threat Exchange}}
+\newacronym{misp}{MISP}{\emph{Malware Information Sharing Platform}}
+\newacronym{hnsw}{HNSW}{\emph{Hierarchical Navigable Small World}}
+\newacronym{json}{JSON}{\emph{JavaScript Object Notation}}
+\newacronym{http}{HTTP}{\emph{Hypertext Transfer Protocol}}
+\newacronym{https}{HTTPS}{\emph{Hypertext Transfer Protocol Secure}}
+\newacronym{oasis}{OASIS}{\emph{Organization for the Advancement of Structured Information Standards}}
+\newacronym{pdf}{PDF}{\emph{Portable Document Format}}
+\newacronym{sha}{SHA}{\emph{Secure Hash Algorithm}}
+\newacronym{md5}{MD5}{\emph{Message-Digest Algorithm 5}}
+\newacronym{stdio}{STDIO}{\emph{Standard Input/Output}}
+\newacronym{soc}{SOC}{\emph{Security Operations Center}}
+\newacronym{ids}{IDS}{\emph{Intrusion Detection System}}
+\newacronym{tip}{TIP}{\emph{Threat Intelligence Platform}}
+\newacronym{rpc}{RPC}{\emph{Remote Procedure Call}}
+\newacronym{ui}{UI}{\emph{User Interface}}
+\newacronym{gui}{GUI}{\emph{Graphical User Interface}}
+\newacronym{ia}{IA}{Inteligencia Artificial}
+\newacronym{ods}{ODS}{Objetivos de Desarrollo Sostenible}
+\newacronym{css}{CSS}{\emph{Cascading Style Sheets}}
+\newacronym{html}{HTML}{\emph{HyperText Markup Language}}
+\newacronym{cors}{CORS}{\emph{Cross-Origin Resource Sharing}}
+\newacronym{asgi}{ASGI}{\emph{Asynchronous Server Gateway Interface}}
+\newacronym{wsgi}{WSGI}{\emph{Web Server Gateway Interface}}
+\newacronym{sql}{SQL}{\emph{Structured Query Language}}
+\newacronym{uuid}{UUID}{\emph{Universally Unique Identifier}}
+\newacronym{sdk}{SDK}{\emph{Software Development Kit}}
+\newacronym{cli}{CLI}{\emph{Command-Line Interface}}
+\newacronym{ssh}{SSH}{\emph{Secure Shell}}
+\newacronym{tcp}{TCP}{\emph{Transmission Control Protocol}}
+\newacronym{tls2}{SSL/TLS}{\emph{Secure Sockets Layer / Transport Layer Security}}
+\newacronym{siem}{SIEM}{\emph{Security Information and Event Management}}
+\newacronym{edr}{EDR}{\emph{Endpoint Detection and Response}}
+\newacronym{xdr}{XDR}{\emph{Extended Detection and Response}}
+\newacronym{epss}{EPSS}{\emph{Exploit Prediction Scoring System}}
+\newacronym{vps}{VPS}{\emph{Virtual Private Server}}
+\newacronym{hud}{HUD}{\emph{Heads-Up Display}}
+\newacronym{yaml}{YAML}{\emph{YAML Ain't Markup Language}}
+\usepackage{xspace}
+\newcommand{\ie}{i.e.\xspace}\newcommand{\eg}{e.g.\xspace}\newcommand{\etal}{et al.\xspace}\newcommand{\etc}{etc.\xspace}
+\usepackage{parskip}
+\setcounter{tocdepth}{1}  % indice menos voluminoso: sólo capítulos y secciones
+
+\begin{document}
+\selectlanguage{spanish}
+
+%─────────────────────────────────────────────────────────────────────────────
+% PORTADA
+%─────────────────────────────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\newgeometry{top=2.4cm,left=2.8cm,right=2.8cm,bottom=1.8cm}
+\IfFileExists{img/logo_uz.png}{\includegraphics[height=2.4cm]{img/logo_uz.png}\\[0.8cm]}{\IfFileExists{logo_uz.png}{\includegraphics[height=2.4cm]{logo_uz.png}\\[0.8cm]}{{\Large EINA, Universidad de Zaragoza}\\[1.2cm]}}
+\setlength{\fboxrule}{1pt}\setlength{\fboxsep}{8pt}
+\fcolorbox{tfgblue}{white}{\parbox{0.82\textwidth}{\centering\fontsize{24}{29}\selectfont Trabajo Fin de Grado}}\\[1.35cm]
+{\Large\bfseries Creación de un repositorio de inteligencia de amenazas basado en grafos y OSINT y consultable mediante MCP\\[0.6cm]}
+{\large Development of a Graph-Based Threat Intelligence Repository using OSINT and MCP-Enabled Querying\\[1.1cm]}
+{\normalsize Autor\\[0.3cm]}{\Large Carlos Solana Melero\\[0.75cm]}
+{\normalsize Director/es\\[0.3cm]}{\large Alfredo Ramírez / Ricardo Julio Rodríguez\\[0.75cm]}
+{\normalsize Titulación\\[0.3cm]}{\large Grado en Ingeniería Informática\\[0.55cm]}
+{\normalsize Centro\\[0.3cm]}{\large Escuela de Ingeniería y Arquitectura (EINA)\\ Universidad de Zaragoza\\[0.55cm]}
+{\normalsize Modalidad\\[0.3cm]}{\large B\\[0.55cm]}
+{\normalsize Fecha\\[0.3cm]}{\large 2026}
+\vfill
+\restoregeometry
+\end{titlepage}
+
+%─────────────────────────────────────────────────────────────────────────────
+% RESUMEN
+%─────────────────────────────────────────────────────────────────────────────
+\pagenumbering{Roman}
+\setcounter{page}{1}
+
+%─────────────────────────────────────────────────────────────────────────────
+% RESUMEN EN ESPAÑOL
+%─────────────────────────────────────────────────────────────────────────────
+\chapter*{Resumen}
+\addcontentsline{toc}{chapter}{Resumen}
+
+\begin{center}
+ {\large\textbf{Creación de un repositorio de inteligencia de amenazas}}\\[2pt]
+ {\large\textbf{basado en grafos y OSINT, consultable mediante MCP}}
+\end{center}
+
+\vspace{0.6cm}
+
+En los entornos corporativos de ciberseguridad, la investigación de indicadores de compromiso se realiza de forma manual y fragmentada. Los analistas consultan de manera individual numerosas fuentes públicas dispersas, sin persistencia compartida ni correlación automática entre investigaciones. Las soluciones que centralizan este proceso suelen ser comerciales, lo que introduce dependencias de terceros difíciles de asumir cuando se exige control total sobre los datos. No existía una plataforma autoalojada que cubriera de forma integrada el ciclo completo de la ciberinteligencia, por lo que surgió la necesidad de diseñarla e implementarla desde cero.
+
+Las pocas herramientas de código abierto disponibles ofrecen soluciones parciales: unas gestionan la ingesta, otras el enriquecimiento y otras la visualización, pero ninguna integra el ciclo completo. El primer reto del proyecto fue diseñar una arquitectura distribuida que cubriera todo el proceso, desde la ingesta de fuentes hasta la consulta en lenguaje natural. El segundo fue demostrar su eficacia mediante escenarios representativos de la actividad real de un analista.
+
+Se diseñaron cuatro casos de uso: análisis de direcciones IP, análisis de dominios con resolución automática de sus direcciones asociadas, análisis de hashes con correlación de la familia de malware, y consulta contextual del grafo en lenguaje natural. Todos se resolvieron de forma satisfactoria, generando en cada caso objetos STIX persistidos en Neo4j y correlacionados con entidades previas del grafo.
+
+La plataforma se concibió como un conjunto de microservicios coordinados y se articuló en torno a tres pilares: Apache Kafka como bus de mensajería asíncrona, Neo4j como grafo de conocimiento modelado según STIX~2.1 e IntelOwl como motor de enriquecimiento con más de 300 analizadores. Sobre ellos se añadieron n8n para la orquestación de flujos, varios microservicios de ingesta, que alimentan el grafo con tres tipos de fuentes: indicadores de compromiso procedentes de feeds de fuentes abiertas, el conocimiento estructurado de adversarios de MITRE y las vulnerabilidades explotadas, y el Model Context Protocol como interfaz entre el grafo y los modelos de lenguaje locales. El despliegue se automatizó con Docker Compose y una batería de pruebas continua.
+
+La solución superó los objetivos iniciales. El grafo acumuló más de 993.000 nodos y 1.997.000 relaciones entre actores, técnicas, vulnerabilidades, indicadores y observables.
+
+Sobre este grafo se habilitaron tres capacidades avanzadas. La primera es una capa de consulta en lenguaje natural mediante el Model Context Protocol, accesible desde un cliente local con LM Studio o desde el Bifrost corporativo de la organización. La segunda es una búsqueda semántica sobre el grafo, apoyada en índices vectoriales. La tercera es la publicación automática de la inteligencia enriquecida en la instancia corporativa de OpenCTI, reutilizando los paquetes STIX~2.1 ya generados y etiquetándolos por analizador y veredicto.
+
+\vspace{0.5cm}
+\noindent\textbf{Palabras clave:} ciberinteligencia, indicadores de compromiso, grafo de conocimiento, STIX, OSINT, MCP
+
+%─────────────────────────────────────────────────────────────────────────────
+% ABSTRACT EN INGLÉS
+%─────────────────────────────────────────────────────────────────────────────
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\selectlanguage{english}
+
+\begin{center}
+ {\large\textbf{Development of a Graph-Based Threat Intelligence Repository}}\\[2pt]
+ {\large\textbf{using OSINT and MCP-Enabled Querying}}
+\end{center}
+
+\vspace{0.6cm}
+
+In corporate cybersecurity environments, the investigation of indicators of compromise is carried out manually and in a fragmented manner. Analysts individually query numerous scattered public sources, with no shared persistence or automatic correlation between investigations. The solutions that centralise this process are usually commercial, which introduces third-party dependencies that are difficult to accept when full control over the data is required. No self-hosted platform covering the complete cyber threat intelligence lifecycle in an integrated way existed, so the need arose to design and implement one from scratch.
+
+The few available open source tools offer only partial solutions: some handle ingestion, others enrichment and others visualisation, but none integrates the full cycle. The first challenge of the project was to design a distributed architecture covering the entire process, from source ingestion to natural language querying. The second was to demonstrate its effectiveness through scenarios representative of an analyst's real activity.
+
+Four use cases were designed: IP address analysis, domain analysis with automatic resolution of their associated addresses, hash analysis with malware family correlation, and contextual querying of the graph in natural language. All of them were resolved satisfactorily, generating in each case STIX objects persisted in Neo4j and correlated with pre-existing graph entities.
+
+The platform was conceived as a set of coordinated microservices and structured around three pillars: Apache Kafka as the asynchronous messaging bus, Neo4j as the knowledge graph modelled according to STIX~2.1, and IntelOwl as the enrichment engine with more than 300 analysers. On top of them, n8n was added for workflow orchestration, several ingestion microservices, which feed the graph with three types of sources: indicators of compromise from open source feeds, the structured adversary knowledge from MITRE, and exploited vulnerabilities, and the Model Context Protocol as the interface between the graph and local language models. The deployment was automated with Docker Compose and a continuous test suite.
+
+The solution exceeded the initial objectives. The graph accumulated more than 993,000 nodes and 1,997,000 relationships among actors, techniques, vulnerabilities, indicators and observables.
+
+Three advanced capabilities were enabled on top of this graph. The first is a natural language querying layer through the Model Context Protocol, accessible from a local client with LM Studio or from the organisation's corporate Bifrost. The second is a semantic search over the graph, supported by vector indexes. The third is the automatic publication of the enriched intelligence to the corporate OpenCTI instance, reusing the STIX~2.1 bundles already generated and labelling them by analyser and verdict.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} cyber threat intelligence, indicators of compromise, knowledge graph, STIX, OSINT, MCP
+\selectlanguage{spanish}
+
+%─────────────────────────────────────────────────────────────────────────────
+% ÍNDICES
+%─────────────────────────────────────────────────────────────────────────────
+\clearpage
+\tableofcontents
+\clearpage\listoffigures
+\clearpage\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+%═════════════════════════════════════════════════════════════════════════════
+\chapter{Introducción}
+\label{chap:introduccion}
+%═════════════════════════════════════════════════════════════════════════════
+
+La \gls{cti} se ha consolidado como disciplina esencial para anticipar, comprender y responder a amenazas digitales \cite{ai-cti-mdpi}. En este contexto, los \gls{ioc} se definen como evidencias técnicas observables (direcciones IP, dominios, URL o hashes) a partir de las cuales se identifica actividad potencialmente maliciosa. Su utilidad se ve condicionada, sin embargo, por la capacidad de correlacionarlos con vulnerabilidades, campañas, actores, técnicas y evidencias históricas \cite{ai-cti-mdpi}.
+
+El problema central que se aborda en este trabajo es la fragmentación y la falta de cohesión de la información de amenazas dentro de infraestructuras corporativas de ciberseguridad \cite{ai-cti-mdpi}. Para investigar un indicador de compromiso se requiere la consulta manual e individual de múltiples fuentes públicas dispersas y heterogéneas. Estas fuentes no siempre se encuentran disponibles en local; en ocasiones, se asocian a servicios de pago o a límites estrictos de uso. El proceso se convierte así en una tarea ineficiente, lenta y propensa a errores de interpretación.
+
+En este Trabajo Fin de Grado se presenta Skyfall-CTI, un repositorio local de inteligencia de amenazas basado en grafos y alimentado con fuentes \gls{osint}. A través de él, se posibilita la consulta textual de conocimiento relacionado con CVEs, IOCs y APTs; la investigación de IOCs de forma centralizada mediante fuentes públicas de ciberinteligencia; y la preservación de cada investigación para futuras consultas. Se integran ingesta automática de fuentes externas, enriquecimiento de observables mediante IntelOwl, persistencia en un grafo Neo4j conforme a \gls{stix} 2.1, consulta mediante API e interfaz web. Además, se incorpora un servidor \gls{mcp}~\cite{mcp-intro} que conecta el grafo con modelos de lenguaje locales para consultas contextuales e investigaciones autónomas.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Entorno de trabajo y contexto}
+\label{sec:contexto}
+%─────────────────────────────────────────────────────────────────────────────
+
+Este trabajo se desarrolló en el marco de las prácticas en empresa en nologin consulting SL, empresa española especializada en ciberseguridad, dentro de su equipo de seguridad. En la empresa se empleaba \gls{xsiam} \cite{paloalto-xsiam} como plataforma de detección y respuesta extendida para la gestión de eventos de seguridad. Se disponía además de una instancia corporativa de OpenCTI \cite{opencti-filigran} como repositorio central de conocimiento de ciberinteligencia, sobre la que el equipo consolidaba la información de amenazas.
+
+El problema central que se abordó es la fragmentación de la información de amenazas en la organización. La investigación de un \gls{ioc} exigía consultar de forma manual múltiples fuentes públicas dispersas y heterogéneas, VirusTotal, AbuseIPDB, Shodan o MalwareBazaar, entre otras, ninguna accesible en local y muchas sujetas a límites de uso o planes de pago, sin que los resultados quedaran persistidos para su reutilización. El proceso resultaba lento, ineficiente y propenso a errores de interpretación \cite{ai-cti-mdpi}. La instancia corporativa de OpenCTI, de acceso restringido y no orientada a consultas rápidas sobre un observable concreto, tampoco cubría esta necesidad.
+
+Un segundo problema era la falta de trazabilidad de los bloqueos. Los \glspl{ioc} se bloqueaban en \gls{xsiam}, pero no existía ningún mecanismo para generar documentación estructurada de cada investigación (capturas, indicadores consultados y razón técnica del bloqueo), lo que dificultaba la transferencia de conocimiento entre analistas y la revisión posterior de las decisiones.
+
+Skyfall-CTI se diseñó para dar respuesta a estas carencias. Se construyó una herramienta única con la que se pueden realizar consultas locales en lenguaje textual sobre \glspl{cve}, \glspl{ioc} y grupos \gls{apt}, investigar observables de forma centralizada mediante múltiples fuentes públicas de ciberinteligencia, y conservar el resultado de cada investigación para consultas posteriores. Desde el punto de vista técnico, la plataforma se sitúa entre las plataformas \gls{cti}, las herramientas de análisis \gls{osint} y los sistemas de orquestación de seguridad. Su aportación se basa en unir un pipeline de datos completo con un grafo de conocimiento propio. Se ingiere información de MITRE ATT\&CK, CISA KEV, NVD, \gls{otx}, Telegram, GitHub, Emerging Threats y analizadores integrados en IntelOwl. Esta visión externa del ecosistema se representa en el diagrama de contexto de la \cref{fig:externos}.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Objetivos y alcance del proyecto}
+\label{sec:objetivos}
+%─────────────────────────────────────────────────────────────────────────────
+
+\subsection*{Objetivo general}
+
+El objetivo general del proyecto es construir un repositorio local de inteligencia de amenazas, basado en grafos de conocimiento y en fuentes de información de acceso público, que sea consultable mediante el \gls{mcp} y que resuelva la fragmentación con la que hoy se investiga un indicador de compromiso. La plataforma debe centralizar en un único punto la investigación de indicadores, vulnerabilidades y grupos adversarios, automatizando la consulta de múltiples fuentes externas que el analista realiza hoy de forma manual y dispersa. Cada investigación, lejos de comenzar de cero, ha de quedar persistida y correlacionada con el conocimiento previo, de modo que el grafo crezca de forma acumulativa y reutilizable. El resultado perseguido es una herramienta autoalojada, construida íntegramente con software libre, que cubra el ciclo completo de la ciberinteligencia (ingesta, enriquecimiento, persistencia, correlación y consulta en lenguaje natural) sin depender de servicios comerciales ni ceder el control de los datos a terceros.
+
+\subsection*{Objetivos específicos}
+
+Los objetivos específicos que articulan el camino hacia ese propósito son los siguientes:
+
+\begin{itemize}
+ \item Analizar el estado del arte de plataformas CTI como OpenCTI y \gls{misp}, del estándar \gls{stix} 2.1, de las principales fuentes \gls{osint} y de las herramientas de inteligencia de amenazas existentes.
+ \item Diseñar y desplegar una infraestructura distribuida y contenedorizada, con un bus de mensajería asíncrona que desacople los productores de inteligencia de los consumidores del grafo.
+ \item Implementar mecanismos de recopilación de información mediante \emph{crawling} \gls{osint} y conectores hacia fuentes públicas de ciberinteligencia.
+ \item Integrar una plataforma de enriquecimiento de observables que centralice el análisis mediante fuentes externas y \emph{playbooks} especializados.
+ \item Construir un grafo de conocimiento que almacene y correlacione la información obtenida conforme al estándar \gls{stix} 2.1.
+ \item Desarrollar una interfaz web que permita al analista consultar, visualizar y explorar el grafo de conocimiento de forma interactiva.
+ \item Habilitar la interacción agéntica con el repositorio de inteligencia mediante \gls{mcp}, facilitando consultas textuales e investigaciones autónomas apoyadas en \glspl{llm} locales.
+ \item Integrar la plataforma con una instancia corporativa de OpenCTI, publicando de forma automática la inteligencia enriquecida como bundles \gls{stix} 2.1 para su difusión en el ecosistema de la organización.
+ \item Habilitar la creación manual de entidades \gls{stix} 2.1 por parte del analista, permitiendo incorporar al grafo hallazgos propios de una investigación sin necesidad de conocer la sintaxis del estándar.
+\end{itemize}
+
+\section{Estructura de la memoria}
+%─────────────────────────────────────────────────────────────────────────────
+
+La memoria se organiza en siete capítulos. En el primero se introduce el problema, el contexto, los objetivos y el enfoque metodológico. En el segundo se describe el estado del arte: las soluciones existentes para la gestión de la inteligencia de amenazas (plataformas \gls{cti}, herramientas de triaje y el estándar \gls{stix}~2.1) y sus limitaciones. En el tercero se presenta el análisis del sistema, con los requisitos funcionales y no funcionales. En el cuarto se expone el diseño de la plataforma en términos abstractos: las capacidades necesarias para satisfacer cada requisito, los casos de uso del analista y las políticas de seguridad, sin descender todavía a tecnologías concretas.
+
+En el quinto se detalla la implementación: se justifica la elección de cada tecnología frente a sus alternativas y se describe la arquitectura, el modelo de datos \gls{stix}~2.1, las integraciones externas, el pipeline de ingesta, el enriquecimiento de observables y los microservicios desarrollados. En el sexto se recogen las pruebas del sistema: las pruebas de integración automáticas, la integración continua con GitHub Actions y la validación funcional de los casos de uso, con métricas reales del grafo. En el séptimo se recogen las conclusiones, las limitaciones, las aportaciones propias y las líneas de trabajo futuro. Se incluyen asimismo la bibliografía y tres anexos: planificación y dedicación, material complementario y documentación de despliegue.
+
+%═════════════════════════════════════════════════════════════════════════════
+\chapter{Estado del arte}
+\label{chap:conocimientos}
+%═════════════════════════════════════════════════════════════════════════════
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{La inteligencia de amenazas en entornos corporativos}
+\label{sec:cti-entornos}
+%─────────────────────────────────────────────────────────────────────────────
+
+La gestión moderna de la \gls{cti} ha evolucionado desde una práctica eminentemente reactiva, basada en la recopilación de \gls{ioc} aislados, hacia la construcción de repositorios de conocimiento conectados, estructurados y reutilizables \cite{ai-cti-mdpi}. En los entornos corporativos tradicionales el problema central no suele ser la ausencia total de datos, sino su dispersión: se deben consultar manualmente fuentes públicas, plataformas comerciales, informes de fabricantes, feeds comunitarios, bases de vulnerabilidades y resultados de analizadores externos. Esta fragmentación introduce retrasos, inconsistencias y dependencia de servicios de terceros, especialmente cuando las fuentes aplican límites estrictos de uso o requieren licencias de pago.
+
+La utilidad real de un indicador técnico depende de su contexto. Una IP, un dominio, una URL o un hash aislados tienen un valor limitado, pues pueden ser efímeros, reutilizados o compartir infraestructura; ese valor aumenta al correlacionarlos con vulnerabilidades, catálogos como CISA \gls{kev}, familias de malware, campañas, técnicas MITRE ATT\&CK y perfiles de actores \gls{apt} \cite{cisa-kev,mitre-attack}. Por ello el estado del arte no se limita a almacenar observables, sino que construye memoria analítica: qué se observó, con qué fuentes se enriqueció y qué relaciones lo justifican.
+
+Para superar las limitaciones de los almacenes tabulares o documentales planos, \gls{stix} 2.1 se ha adoptado por la industria y la academia como lenguaje común para representar inteligencia de amenazas \cite{oasis-stix21}. \gls{stix} define objetos de dominio (como \texttt{indicator}, \texttt{malware}, \texttt{vulnerability}, \texttt{attack-pattern}, \texttt{threat-actor} o \texttt{campaign}) y objetos de relación que expresan vínculos semánticos dirigidos, como \texttt{indicates}, \texttt{uses}, \texttt{targets} o \texttt{attributed-to}. Con esta estructura se permite distinguir entre el dato técnico, la interpretación analítica y la relación que conecta ambos elementos.
+
+La naturaleza intrínsecamente conectada de \gls{stix} encaja con las bases de datos de grafos nativas y, en particular, con el modelo de grafo de propiedades etiquetadas implementado por Neo4j \cite{neo4j,neo4j-cybersecurity-fit}. En un grafo, los indicadores se materializan como nodos con propiedades, mientras que las relaciones \gls{stix} se convierten en aristas dirigidas con metadatos. Con esta representación se facilitan consultas como: qué vulnerabilidades aparecen relacionadas con un dominio, qué técnicas utiliza un actor asociado a una campaña, o qué caminos conectan un IOC reciente con evidencias históricas almacenadas.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Herramientas actuales}
+\label{sec:alternativas}
+
+El panorama de soluciones existentes se articula en torno a dos familias de herramientas, que se examinan a continuación: las plataformas de gestión de conocimiento y las plataformas de intercambio comunitario.
+
+\subsection*{OpenCTI: ecosistema de conocimiento CTI colaborativo}
+\label{sec:opencti}
+%─────────────────────────────────────────────────────────────────────────────
+
+OpenCTI, desarrollada por Filigran, se posiciona como una de las plataformas abiertas más relevantes para la gestión de conocimiento CTI a escala corporativa \cite{opencti-filigran}. Su propuesta se basa en unificar inteligencia táctica, técnica y estratégica sobre un modelo compatible con \gls{stix} 2.1, incorporando gestión de entidades, visualización de relaciones, conectores, automatización y funciones de colaboración \cite{cosive-misp-opencti,medium-opencti-misp-guide}.
+
+Su despliegue típico combina una aplicación principal, workers, conectores, Elasticsearch u OpenSearch para indexación, Redis para caché, RabbitMQ para colas y almacenamiento de objetos mediante MinIO o S3 \cite{opencti-filigran,cosive-misp-opencti}. La \cref{tab:opencti-componentes} resume los componentes habituales. Con esta separación de responsabilidades se obtiene escalabilidad y resiliencia, pero también se eleva la huella de recursos, la complejidad de operación y el esfuerzo de mantenimiento.
+
+Los análisis sectoriales citan campañas como MirrorFace o familias como LODEINFO en el contexto de amenazas dirigidas contra organizaciones académicas \cite{opencti-academic-rg,opencti-academic-aijfr}, ilustrando la necesidad de representar actores, malware, credenciales comprometidas, técnicas y objetivos.
+
+%─────────────────────────────────────────────────────────────────────────────
+\subsection*{MISP: intercambio de eventos entre comunidades}
+\label{sec:misp}
+%─────────────────────────────────────────────────────────────────────────────
+
+Frente al modelo de gestión de conocimiento de OpenCTI, \gls{misp} representa la alternativa comunitaria dominante para el intercambio automatizado de indicadores técnicos y eventos entre organizaciones de confianza \cite{misp-project,rootswarm-opencti-misp,medium-opencti-misp-guide}. Su filosofía se basa en la reciprocidad analítica: una comunidad comparte eventos, atributos, objetos, taxonomías y galaxias para que otros miembros puedan reutilizarlos en detección, bloqueo o investigación.
+
+La arquitectura interna de \gls{misp} es más ligera que la de OpenCTI, apoyándose en una aplicación web, una base de datos relacional, Redis para colas y caché, y módulos de expansión en Python. \gls{misp}-\gls{stix} mantiene la conversión bidireccional entre el formato nativo de \gls{misp} y \gls{stix} 1.x, 2.0 y 2.1 \cite{misp-stix-20260313}, lo que facilita la interoperabilidad con plataformas basadas en grafos.
+
+La relevancia de \gls{misp} en el ámbito nacional es notable. El \gls{ccn}, como autoridad del \gls{ens} \cite{ens-rd311}, promueve y opera plataformas de intercambio de inteligencia de amenazas basadas en \gls{misp} para la compartición de \glspl{ioc} y eventos entre las administraciones públicas y los organismos sujetos al \gls{ens} \cite{ccn-misp}. Este respaldo institucional consolida a \gls{misp} como referente de facto para la federación de inteligencia en el sector público español.
+
+En la evaluación realizada se observó que MISP presenta una limitación principal: sus vistas están optimizadas para eventos y atributos, no para la exploración profunda de caminos ni para la investigación agéntica sobre un grafo persistente.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Análisis comparativo de soluciones CTI}
+\label{sec:comparativa}
+%─────────────────────────────────────────────────────────────────────────────
+
+La \cref{tab:comparativa} resume la posición relativa de las principales alternativas frente al objetivo de construir un repositorio local, modular, persistente y consultable mediante interacción agéntica.
+
+Del análisis se desprende que cada plataforma cubre bien un subconjunto del problema. De OpenCTI se obtiene la mayor profundidad de conocimiento táctico, pero a costa de una infraestructura compleja. MISP se distingue en el intercambio rápido entre comunidades, aunque con menor capacidad de exploración relacional. Queda, por tanto, un espacio sin cubrir por completo: el de un repositorio local, explorable y autoalojado, con soporte agéntico, orientado al analista que necesita investigar y conservar resultados sin depender de una infraestructura empresarial compleja.
+
+%═════════════════════════════════════════════════════════════════════════════
+\chapter{Análisis y diseño}
+\label{chap:analisis}
+\label{chap:diseno}
+%═════════════════════════════════════════════════════════════════════════════
+
+El diseño de Skyfall-CTI se precedió de un análisis que formalizó los requisitos de la plataforma. El problema de la fragmentación de la inteligencia de amenazas (descrito en la \cref{sec:contexto}) se convirtió así en un conjunto de requisitos verificables, cuyo cumplimiento se valida en el \cref{chap:experimentacion}. La selección concreta de las tecnologías que satisfacen estos requisitos, junto con su justificación frente a las alternativas, se detalla más adelante en el \cref{chap:implementacion}.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Requisitos del sistema}
+\label{sec:requisitos}
+%─────────────────────────────────────────────────────────────────────────────
+
+Los requisitos se clasificaron en dos grupos: funcionales (\textbf{RF}), que describen capacidades que la plataforma debe ofrecer, y no funcionales (\textbf{RNF}), que establecen restricciones de calidad, rendimiento y operación. Cada requisito se derivó del análisis del contexto operativo de nologin consulting SL y de la revisión del estado del arte del \cref{chap:conocimientos}.
+
+La \cref{tab:requisitos-funcionales} recoge los requisitos funcionales y la \cref{tab:requisitos-no-funcionales} los no funcionales.
+
+%═════════════════════════════════════════════════════════════════════════════
+\section{Capacidades requeridas}
+\label{sec:capacidades}
+%─────────────────────────────────────────────────────────────────────────────
+
+Cada requisito de la \cref{tab:requisitos-funcionales,tab:requisitos-no-funcionales} se traduce en una capacidad que el sistema debe incorporar.
+
+\begin{itemize}
+ \item \textbf{Persistencia orientada a grafos.} La correlación de \glspl{ioc} con vulnerabilidades, malware, campañas, actores y técnicas (RF3) y la persistencia de cada análisis (RF2) exigen un almacén que represente entidades y relaciones de forma nativa y que permita navegarlas con consultas expresivas. La búsqueda semántica (RF9) y la exploración visual (RF11) requieren que ese mismo almacén soporte índices de similitud vectorial.
+
+ \item \textbf{Mensajería asíncrona desacoplada.} Para satisfacer la modularidad (RNF2) y la tolerancia a fallos (RNF7), los productores de inteligencia y los consumidores del grafo deben comunicarse a través de un bus de mensajería persistente que permita reiniciar, escalar o reprocesar cada componente de forma independiente. Esta capacidad sostiene además la ingesta continua de fuentes (RF4).
+
+ \item \textbf{Enriquecimiento multi-fuente.} El análisis de observables (RF1) necesita una capa capaz de consultar en paralelo múltiples fuentes externas de reputación y devolver un resultado homogéneo, tolerando el fallo individual de cualquier fuente (RNF7).
+
+ \item \textbf{Recopilación \gls{osint} automatizada.} La ingesta periódica de fuentes públicas (RF4) requiere mecanismos de \emph{crawling} y conectores programables, coordinados por un planificador de flujos.
+
+ \item \textbf{Modelo de datos estandarizado.} La persistencia (RF2) y la correlación (RF3) deben apoyarse en un modelo de representación común e interoperable, que distinga el dato técnico de su interpretación analítica y de las relaciones entre ambos, garantizando además ingesta idempotente (RNF3).
+
+ \item \textbf{Consulta agéntica en lenguaje natural.} La consulta sin conocer el lenguaje del grafo (RF6) requiere una capa de interfaz que conecte modelos de lenguaje con el repositorio, exponiendo operaciones de alto nivel verificables sobre los datos locales.
+
+ \item \textbf{Interfaz web de analista.} El lanzamiento de análisis, la visualización de resultados y la exploración interactiva del grafo (RF5, RF11) precisan una aplicación web que acceda al grafo exclusivamente en modo lectura (RNF5).
+
+ \item \textbf{Interoperabilidad con plataformas CTI corporativas.} La publicación de los resultados en una instancia OpenCTI corporativa (RF10) debe reutilizar el bundle \gls{stix}~2.1 ya generado, ser idempotente por identificador \gls{stix} (RNF3), preservar el marcado \gls{tlp} y la autoría, y permanecer opcional y desacoplada del flujo principal, de modo que un fallo de OpenCTI no interrumpa la persistencia local (RNF7).
+
+ \item \textbf{Despliegue autoalojado y aislado.} El conjunto debe ejecutarse íntegramente en local (RNF1), con los servicios de datos y mensajería sin exposición directa al exterior (RNF4) y los secretos gestionados fuera del código (RNF6).
+\end{itemize}
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Integraciones externas}
+\label{sec:integraciones}
+%─────────────────────────────────────────────────────────────────────────────
+
+La \cref{fig:externos} muestra el diagrama de contexto de Skyfall-CTI, es decir, los sistemas externos con los que la plataforma se comunica. Estas integraciones se dividen en dos grupos según su papel en el ciclo de inteligencia. Mediante las \emph{fuentes de ingesta}, el grafo se alimenta de forma autónoma y periódica con conocimiento estructurado (técnicas, vulnerabilidades, campañas e indicadores). De las \emph{fuentes de enriquecimiento}, consultadas a través de IntelOwl, se obtiene reputación y contexto sobre un observable concreto cuando el analista lo solicita. Con esta separación se facilita ampliar el sistema sin rediseñar el núcleo: añadir una fuente nueva no afecta al resto. A estos dos grupos se suma un tercero, el de los \emph{consumidores} externos que interrogan el grafo a través de la capa \gls{mcp}: el Bifrost corporativo y un cliente local con LM Studio. La \cref{tab:integraciones} detalla cada integración y lo que aporta.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.92\textwidth,keepaspectratio]{img/skyfall-cti-contexto}
+\caption[Diagrama de contexto: sistemas externos de Skyfall-CTI]{Diagrama de contexto de Skyfall-CTI. A la izquierda, las fuentes de ingesta que alimentan el grafo de forma autónoma; a la derecha, las fuentes de enriquecimiento consultadas a través de IntelOwl y los consumidores externos de la capa \gls{mcp}, entre ellos el Bifrost corporativo y un cliente local con LM Studio.}
+\label{fig:externos}
+\end{figure}
+\end{landscape}
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Arquitectura del sistema}
+\label{sec:arquitectura}
+%─────────────────────────────────────────────────────────────────────────────
+
+\subsection{Vista de contenedores internos}
+\label{subsec:arquitectura-interna}
+
+En la \cref{fig:contenedores} se presenta la vista de contenedores de Skyfall-CTI, correspondiente al nivel~2 del modelo C4. En ella se recogen los contenedores Docker que componen la plataforma, los volúmenes que persisten su estado y las relaciones de comunicación entre ellos. Los contenedores se agrupan en cinco bloques cromáticos, cada uno con una responsabilidad bien delimitada. El flujo de datos discurre de izquierda a derecha: el bus de mensajería se alimenta desde las fuentes, los datos se distribuyen desde el bus hacia el motor de análisis y la capa de persistencia, y el resultado correlacionado se consulta desde la interfaz. A continuación se describe cada bloque.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.92\textwidth,keepaspectratio]{img/skyfall-cti-contenedores}
+\caption[Vista de contenedores internos de Skyfall-CTI (diagrama C4 nivel 2)]{Vista de contenedores internos de Skyfall-CTI (diagrama C4 nivel 2). Los contenedores se agrupan en cinco bloques cromáticos correspondientes a las cinco capas lógicas descritas en el texto.}
+\label{fig:contenedores}
+\end{figure}
+\end{landscape}
+
+\textbf{Bloque de ingesta de fuentes (en amarillo).} Reúne los servicios que alimentan el grafo con inteligencia externa. El orquestador \texttt{n8n} actúa como planificador: despierta y ejecuta los servicios de ingesta según la periodicidad configurada, y conserva sus flujos en el volumen \emph{N8N data}. El servicio \texttt{mitre-ingestor} carga el corpus de MITRE ATT\&CK y sondea los pulsos de \gls{otx}. El servicio \texttt{feeds2stix-runner} convierte feeds \gls{osint} a \gls{stix}~2.1 y mantiene un clon local del repositorio en el volumen \emph{feeds2stix\_repo\_cache}. Por su parte, \texttt{kevin-api} consolida el catálogo \gls{cisa} \gls{kev}, las métricas \gls{cvss} de la \gls{nvd} y las fichas de \gls{mitre}; se apoya en Redis como caché de respuestas y persiste las correlaciones resultantes en MongoDB (volumen \emph{Kevin Mongo Data}).
+
+\textbf{Bloque de mensajería (en verde).} Constituye la columna vertebral asíncrona del sistema. Apache Kafka, desplegado en modo KRaft, transporta los mensajes entre productores y consumidores; el contenedor \emph{Kraft Node} coordina las particiones y réplicas sin necesidad de ZooKeeper. Se diferencian dos colas: la de entrada \texttt{enrichment.requests} (\emph{Enrich Queue}) y la de salida \texttt{enrichment.results} (\emph{Enriched Queue}). El servicio \texttt{intelowl-client} hace de puente entre Kafka e IntelOwl: consume las solicitudes de la cola de entrada y publica los resultados enriquecidos en la de salida. El servicio \texttt{consumer-neo4j} lee de todos los tópicos \gls{stix} (y del volumen \emph{feeds2stix\_outputs}) y persiste los \emph{bundles} en el grafo. La interfaz \emph{KafkaUI} permite monitorizar el estado del clúster. Este desacoplamiento mediante colas permite reiniciar, escalar o reprocesar cada componente de forma independiente. La \cref{tab:kafka-topics} recoge el conjunto fijo de tópicos Kafka, cada uno asociado a una fuente o etapa del pipeline.
+
+\textbf{Bloque de análisis IntelOwl (en morado).} Materializa el enriquecimiento multi-fuente. La plataforma IntelOwl orquesta más de 20 analizadores externos. Dos réplicas de \emph{Celery Worker} ejecutan los \emph{playbooks} de análisis en paralelo, \emph{Celery Beat} planifica las tareas periódicas y \emph{Daphne} sirve la interfaz Django mediante ASGI. La base de datos PostgreSQL almacena los \emph{jobs} y su configuración (volumen \emph{Intelowl PGdata}), mientras que Redis actúa como \emph{broker} de tareas y caché. Los volúmenes \emph{Intelowl Data}, \emph{static content} y \emph{Shared Files/Logs} guardan los artefactos y registros compartidos entre los contenedores de IntelOwl.
+
+\textbf{Bloque de backend y persistencia (en naranja).} Concentra el núcleo de consulta y el almacén de conocimiento. La base de datos Neo4j custodia el grafo principal como nodos y aristas tipados con etiquetas semánticas \gls{stix}, y persiste su estado en el volumen \emph{Neo4j Data}. El servicio \texttt{skyfall-api} (FastAPI) es la \gls{api} central: ejecuta consultas Cypher de sólo lectura sobre el grafo, delega los análisis bajo demanda y calcula la puntuación de riesgo y los informes. El contenedor \emph{MCPServer} expone el grafo a los \glspl{llm} para la consulta en lenguaje natural; esta capa \gls{mcp} se rediseñó posteriormente en tres bridges compatibles con clientes corporativos, como se detalla en la \cref{subsec:mcp-bridges}.
+
+\textbf{Bloque de interfaz (en rosa).} Es el punto de entrada del analista. \emph{Skyfall Frontend}, servido por Nginx, constituye la aplicación web desde la que se lanzan análisis, se visualizan resultados y se explora el grafo. Todas sus peticiones se encaminan hacia \texttt{skyfall-api}, de modo que el cliente nunca accede directamente al almacén de datos.
+
+%─────────────────────────────────────────────────────────────────────────────
+\chapter{Casos de uso}
+\label{sec:casos-uso}
+%─────────────────────────────────────────────────────────────────────────────
+
+El diseño se orientó a cinco casos de uso representativos de la actividad diaria de un analista. Cada uno se presenta con su propio diagrama UML de casos de uso, que sitúa al analista frente al sistema y a los actores externos con los que ese caso concreto interactúa, una ficha que resume su comportamiento de forma comparable y un diagrama de secuencia con la lista de mensajes intercambiados entre el usuario y los componentes internos. Se describen a nivel funcional (qué hace el analista y qué obtiene); su validación técnica se recoge en el \cref{sec:validacion-funcional}.
+
+% Estilos comunes para los diagramas de caso de uso y de secuencia individuales
+\tikzset{
+  uc/.style={draw, ellipse, minimum width=4cm, minimum height=1.1cm, align=center, font=\footnotesize, inner sep=2pt},
+  uclbl/.style={font=\footnotesize, align=center},
+  ucassoc/.style={-, line width=0.5pt, gray!70!black},
+  seqhead/.style={draw, rounded corners, fill=gray!8, align=center, minimum height=0.7cm, inner sep=3pt, font=\footnotesize},
+  seqmsg/.style={-Latex, line width=0.5pt},
+  seqret/.style={-Latex, line width=0.5pt, dashed},
+}
+
+\let\svaddcl\addcontentsline\renewcommand{\addcontentsline}[3]{}% ocultar casos de uso del indice
+\section{Análisis de una dirección IP}
+\label{subsec:uc-ip}
+El analista introduce una dirección IP sospechosa. El sistema consulta de forma centralizada las fuentes de reputación disponibles, devuelve un veredicto y una puntuación de riesgo, persiste el resultado en el grafo y muestra las relaciones preexistentes de esa IP con campañas, actores, técnicas o vulnerabilidades ya conocidas.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[uc] (uc) at (0,0) {Analizar\\dirección IP};
+\begin{scope}[on background layer]
+\node[draw, rounded corners, fill=gray!4, fit=(uc), inner sep=12pt, label={[font=\small\bfseries]above:Skyfall-CTI}] (sys) {};
+\end{scope}
+\pic at (-5,0) {uml actor};
+\node[uclbl] at (-5,-1.1) {Analista};
+\pic at (5,0) {uml actor};
+\node[uclbl] at (5,-1.1) {Fuentes OSINT\\externas};
+\draw[ucassoc] (-4.6,-0.2) -- (uc.west);
+\draw[ucassoc] (uc.east) -- (4.6,-0.2);
+\end{tikzpicture}
+\caption[Caso de uso: análisis de una dirección IP]{Caso de uso «Analizar dirección IP». El analista lanza el análisis y las fuentes OSINT externas aportan la reputación del observable.}
+\label{fig:uc-ip}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}
+\def\B{-12.2}
+\foreach \x/\name/\id in {
+  0/{Analista}/A,
+  2.7/{skyfall-ui}/U,
+  5.4/{skyfall-api}/P,
+  8.1/{intelowl\\client}/IC,
+  11.2/{IntelOwl\\(Celery)}/IO,
+  14.2/{VirusTotal}/VT,
+  16.0/{AbuseIPDB}/AB,
+  17.8/{CrowdSec}/CS,
+  19.6/{Shodan}/SH,
+  21.4/{GreyNoise}/GN,
+  23.2/{FireHol}/FH,
+  25.0/{ThreatFox}/TF,
+  26.8/{URLhaus}/UH,
+  28.6/{UrlScan}/US,
+  31.4/{Neo4j}/N
+}{
+  \node[seqhead] (\id) at (\x,0) {\name};
+  \draw[gray!50,dashed] (\id.south) -- (\x,\B);
+}
+\draw[seqmsg] (0,-1.0) -- (2.7,-1.0) node[midway,above,font=\scriptsize]{introduce IP};
+\draw[seqmsg] (2.7,-1.7) -- (5.4,-1.7) node[midway,above,font=\scriptsize]{\texttt{POST /intelowl/analyze}};
+\draw[seqmsg] (5.4,-2.4) -- (8.1,-2.4) node[midway,above,font=\scriptsize]{pub.\ \texttt{enrichment.requests}};
+\draw[seqmsg] (8.1,-3.1) -- (11.2,-3.1) node[midway,above,font=\scriptsize]{playbook \texttt{SkyfallCTI\allowbreak ipReputation}};
+\draw[dashed,gray!60,line width=0.7pt] (12.6,-3.7) rectangle (29.8,-9.8);
+\node[font=\tiny\bfseries,gray!80,anchor=north west] at (12.7,-3.7) {par};
+\draw[seqmsg] (11.2,-4.2) -- (14.2,-4.2) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-4.8) -- (16.0,-4.8) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-5.3) -- (17.8,-5.3) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-5.8) -- (19.6,-5.8) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-6.3) -- (21.4,-6.3) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-6.8) -- (23.2,-6.8) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-7.3) -- (25.0,-7.3) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-7.8) -- (26.8,-7.8) node[midway,above,font=\scriptsize]{API call};
+\draw[seqmsg] (11.2,-8.3) -- (28.6,-8.3) node[midway,above,font=\scriptsize]{API call};
+\draw[seqret] (14.2,-8.6) -- (11.2,-8.6) node[midway,above,font=\scriptsize]{detecciones VT};
+\draw[seqret] (16.0,-8.8) -- (11.2,-8.8) node[midway,above,font=\scriptsize]{abuse score};
+\draw[seqret] (17.8,-9.0) -- (11.2,-9.0) node[midway,above,font=\scriptsize]{behaviours};
+\draw[seqret] (19.6,-9.2) -- (11.2,-9.2) node[midway,above,font=\scriptsize]{servicios expuestos};
+\draw[seqret] (21.4,-9.4) -- (11.2,-9.4) node[midway,above,font=\scriptsize]{señal/ruido};
+\draw[seqret] (23.2,-9.6) -- (11.2,-9.6) node[midway,above,font=\scriptsize]{blocklist IP};
+\draw[seqret] (25.0,-9.8) -- (11.2,-9.8) node[midway,above,font=\scriptsize]{C2 IOCs};
+\draw[seqret] (26.8,-9.8) -- (11.2,-9.8);
+\draw[seqret] (28.6,-9.8) -- (11.2,-9.8) node[near end,above,font=\scriptsize]{análisis URL};
+\draw[seqret] (11.2,-10.6) -- (8.1,-10.6) node[midway,above,font=\scriptsize]{resultados brutos (JSON)};
+\draw[seqmsg] (8.1,-11.4) -- (31.4,-11.4) node[midway,above,font=\scriptsize]{bundle \gls{stix}~2.1 $\rightarrow$ \texttt{enrichment.results} $\rightarrow$ Neo4j};
+\draw[seqret] (5.4,-12.0) -- (0,-12.0) node[midway,above,font=\scriptsize]{veredicto + Risk~Score + contexto};
+\end{tikzpicture}%
+}
+\caption[Diagrama de secuencia: análisis de una dirección IP]{Secuencia expandida del análisis de una dirección IP. El bloque «par» indica ejecución paralela de los nueve analizadores del \emph{playbook} \texttt{SkyfallCTI\allowbreak ipReputation} (VirusTotal, AbuseIPDB, CrowdSec, Shodan, GreyNoise, FireHol, ThreatFox, URLhaus y UrlScan) mediante los \emph{Celery Workers} de IntelOwl.}
+\label{fig:seq-uc-ip}
+\end{figure}
+\end{landscape}
+
+\section{Analizar un dominio}
+\label{subsec:uc-dominio}
+El analista introduce un dominio. Además de su reputación, el sistema resuelve automáticamente las direcciones IP asociadas, las analiza y registra la relación de resolución. De este modo, un dominio nuevo puede vincularse con infraestructura de ataque previamente documentada sin intervención manual adicional.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[uc] (uc) at (0,0) {Investigar\\dominio};
+\begin{scope}[on background layer]
+\node[draw, rounded corners, fill=gray!4, fit=(uc), inner sep=12pt, label={[font=\small\bfseries]above:Skyfall-CTI}] (sys) {};
+\end{scope}
+\pic at (-5,0) {uml actor};
+\node[uclbl] at (-5,-1.1) {Analista};
+\pic at (5,0) {uml actor};
+\node[uclbl] at (5,-1.1) {Fuentes OSINT\\externas};
+\draw[ucassoc] (-4.6,-0.2) -- (uc.west);
+\draw[ucassoc] (uc.east) -- (4.6,-0.2);
+\end{tikzpicture}
+\caption[Caso de uso: analizar un dominio]{Caso de uso «Analizar un dominio». La resolución automática de las direcciones IP asociadas encadena el análisis de su infraestructura mediante las fuentes OSINT externas.}
+\label{fig:uc-dominio-uml}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}
+\def\B{-12.5}
+\foreach \x/\name/\id in {
+  0/{Analista}/A,
+  2.7/{skyfall-ui}/U,
+  5.4/{skyfall-api}/P,
+  8.1/{intelowl\\client}/IC,
+  11.2/{IntelOwl\\(Celery)}/IO,
+  14.2/{UrlScan}/US,
+  16.2/{CloudFlare\\Malicious}/CF,
+  18.2/{VirusTotal}/VT,
+  20.2/{DNS\\Resolver}/DN,
+  23.6/{Neo4j}/N
+}{
+  \node[seqhead] (\id) at (\x,0) {\name};
+  \draw[gray!50,dashed] (\id.south) -- (\x,\B);
+}
+\draw[seqmsg] (0,-1.0) -- (2.7,-1.0) node[midway,above,font=\scriptsize]{introduce dominio};
+\draw[seqmsg] (2.7,-1.7) -- (5.4,-1.7) node[midway,above,font=\scriptsize]{\texttt{POST /analyze-domain}};
+\draw[seqmsg] (5.4,-2.4) -- (8.1,-2.4) node[midway,above,font=\scriptsize]{pub.\ \texttt{enrichment.requests}};
+\draw[seqmsg] (8.1,-3.1) -- (11.2,-3.1) node[midway,above,font=\scriptsize]{playbook \texttt{SkyfallCTI\allowbreak urlreputation}};
+\draw[dashed,gray!60,line width=0.7pt] (12.6,-3.7) rectangle (21.4,-8.2);
+\node[font=\tiny\bfseries,gray!80,anchor=north west] at (12.7,-3.7) {par};
+\draw[seqmsg] (11.2,-4.2) -- (14.2,-4.2) node[midway,above,font=\scriptsize]{URL scan};
+\draw[seqmsg] (11.2,-4.8) -- (16.2,-4.8) node[midway,above,font=\scriptsize]{malicious check};
+\draw[seqmsg] (11.2,-5.4) -- (18.2,-5.4) node[midway,above,font=\scriptsize]{file/URL report};
+\draw[seqmsg] (11.2,-6.0) -- (20.2,-6.0) node[midway,above,font=\scriptsize]{resolve DNS};
+\draw[seqret] (14.2,-6.6) -- (11.2,-6.6) node[midway,above,font=\scriptsize]{categorías + score};
+\draw[seqret] (16.2,-7.0) -- (11.2,-7.0) node[midway,above,font=\scriptsize]{malicious flag};
+\draw[seqret] (18.2,-7.4) -- (11.2,-7.4) node[midway,above,font=\scriptsize]{detecciones VT};
+\draw[seqret] (20.2,-7.8) -- (11.2,-7.8) node[midway,above,font=\scriptsize]{IPs resueltas};
+\draw[seqmsg] (8.1,-8.8) -- (11.2,-8.8) node[midway,above,font=\scriptsize]{re-analiza IPs (\texttt{SkyfallCTI\allowbreak ipReputation})};
+\draw[seqret] (11.2,-9.6) -- (8.1,-9.6) node[midway,above,font=\scriptsize]{reputación IPs + contexto};
+\draw[seqmsg] (8.1,-10.4) -- (23.6,-10.4) node[midway,above,font=\scriptsize]{bundle \gls{stix}~2.1 + \texttt{resolves-to} $\rightarrow$ \texttt{enrichment.results} $\rightarrow$ Neo4j};
+\draw[seqret] (23.6,-11.2) -- (8.1,-11.2) node[midway,above,font=\scriptsize]{correlaciones + vecindario};
+\draw[seqret] (5.4,-12.0) -- (0,-12.0) node[midway,above,font=\scriptsize]{reputación + IPs asociadas + correlación grafo};
+\end{tikzpicture}%
+}
+\caption[Diagrama de secuencia: investigación de un dominio]{Secuencia expandida de la investigación de un dominio con el \emph{playbook} \texttt{SkyfallCTI\allowbreak urlreputation}. Los analizadores UrlScan, CloudFlare Malicious Detector, VirusTotal y DNS Resolver se ejecutan en paralelo; las IPs resueltas se reintroducen automáticamente en el \emph{pipeline} de IP para correlacionar la infraestructura del dominio.}
+\label{fig:seq-uc-dominio}
+\end{figure}
+\end{landscape}
+
+\section{Análisis de un hash de malware}
+\label{subsec:uc-hash}
+El analista introduce el hash de un fichero. El sistema recupera la información de las fuentes de análisis de malware y persiste el resultado, permitiendo navegar desde el hash hasta la familia de malware, las técnicas asociadas y los grupos que la han utilizado.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[uc] (uc) at (0,0) {Analizar\\hash de malware};
+\begin{scope}[on background layer]
+\node[draw, rounded corners, fill=gray!4, fit=(uc), inner sep=12pt, label={[font=\small\bfseries]above:Skyfall-CTI}] (sys) {};
+\end{scope}
+\pic at (-5,0) {uml actor};
+\node[uclbl] at (-5,-1.1) {Analista};
+\pic at (5,0) {uml actor};
+\node[uclbl] at (5,-1.1) {Fuentes OSINT\\externas};
+\draw[ucassoc] (-4.6,-0.2) -- (uc.west);
+\draw[ucassoc] (uc.east) -- (4.6,-0.2);
+\end{tikzpicture}
+\caption[Caso de uso: análisis de un hash de malware]{Caso de uso «Analizar hash de malware». Las fuentes OSINT externas aportan la información de la muestra; desde el hash se navega hacia la familia de malware, sus técnicas y los grupos que la utilizan.}
+\label{fig:uc-hash-uml}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}
+\def\B{-12.2}
+\foreach \x/\name/\id in {
+  0/{Analista}/A,
+  2.7/{skyfall-ui}/U,
+  5.4/{skyfall-api}/P,
+  8.1/{intelowl\\client}/IC,
+  11.2/{IntelOwl\\(Celery)}/IO,
+  14.2/{VirusTotal}/VT,
+  16.0/{MalwareBazaar}/MB,
+  17.8/{Triage}/TR,
+  19.6/{Team Cymru}/TC,
+  21.4/{Hybrid\\Analysis}/HA,
+  23.2/{PolySwarm}/PS,
+  25.0/{TweetFeed}/TW,
+  26.8/{filescan.io}/FS,
+  29.6/{Neo4j}/N
+}{
+  \node[seqhead] (\id) at (\x,0) {\name};
+  \draw[gray!50,dashed] (\id.south) -- (\x,\B);
+}
+\draw[seqmsg] (0,-1.0) -- (2.7,-1.0) node[midway,above,font=\scriptsize]{introduce hash};
+\draw[seqmsg] (2.7,-1.7) -- (5.4,-1.7) node[midway,above,font=\scriptsize]{\texttt{POST /analyze-hash}};
+\draw[seqmsg] (5.4,-2.4) -- (8.1,-2.4) node[midway,above,font=\scriptsize]{pub.\ \texttt{enrichment.requests}};
+\draw[seqmsg] (8.1,-3.1) -- (11.2,-3.1) node[midway,above,font=\scriptsize]{playbook \texttt{SkyfallCTI\allowbreak HashReputation}};
+\draw[dashed,gray!60,line width=0.7pt] (12.6,-3.7) rectangle (28.0,-9.8);
+\node[font=\tiny\bfseries,gray!80,anchor=north west] at (12.7,-3.7) {par};
+\draw[seqmsg] (11.2,-4.2) -- (14.2,-4.2) node[midway,above,font=\scriptsize]{file report};
+\draw[seqmsg] (11.2,-4.8) -- (16.0,-4.8) node[midway,above,font=\scriptsize]{hash lookup};
+\draw[seqmsg] (11.2,-5.3) -- (17.8,-5.3) node[midway,above,font=\scriptsize]{sandbox submit};
+\draw[seqmsg] (11.2,-5.8) -- (19.6,-5.8) node[midway,above,font=\scriptsize]{team cymru query};
+\draw[seqmsg] (11.2,-6.3) -- (21.4,-6.3) node[midway,above,font=\scriptsize]{dynamic analysis};
+\draw[seqmsg] (11.2,-6.8) -- (23.2,-6.8) node[midway,above,font=\scriptsize]{crowdsourced intel};
+\draw[seqmsg] (11.2,-7.3) -- (25.0,-7.3) node[midway,above,font=\scriptsize]{tweet IOC};
+\draw[seqmsg] (11.2,-7.8) -- (26.8,-7.8) node[midway,above,font=\scriptsize]{filescan lookup};
+\draw[seqret] (14.2,-8.2) -- (11.2,-8.2) node[midway,above,font=\scriptsize]{detecciones + familia};
+\draw[seqret] (16.0,-8.4) -- (11.2,-8.4) node[midway,above,font=\scriptsize]{sample metadata};
+\draw[seqret] (17.8,-8.6) -- (11.2,-8.6) node[midway,above,font=\scriptsize]{sandbox report};
+\draw[seqret] (19.6,-8.8) -- (11.2,-8.8) node[midway,above,font=\scriptsize]{bgp context};
+\draw[seqret] (21.4,-9.0) -- (11.2,-9.0) node[midway,above,font=\scriptsize]{behavioral TTPs};
+\draw[seqret] (23.2,-9.2) -- (11.2,-9.2) node[midway,above,font=\scriptsize]{swarm verdict};
+\draw[seqret] (25.0,-9.4) -- (11.2,-9.4) node[midway,above,font=\scriptsize]{tweet refs};
+\draw[seqret] (26.8,-9.6) -- (11.2,-9.6) node[midway,above,font=\scriptsize]{scan result};
+\draw[seqret] (11.2,-10.4) -- (8.1,-10.4) node[midway,above,font=\scriptsize]{resultados brutos (JSON)};
+\draw[seqmsg] (8.1,-11.2) -- (29.6,-11.2) node[midway,above,font=\scriptsize]{bundle \gls{stix}~2.1 $\rightarrow$ \texttt{enrichment.results} $\rightarrow$ Neo4j};
+\draw[seqret] (5.4,-11.8) -- (0,-11.8) node[midway,above,font=\scriptsize]{detecciones + familia de malware + técnicas};
+\end{tikzpicture}%
+}
+\caption[Diagrama de secuencia: análisis de un hash de malware]{Secuencia expandida del análisis de un hash con el \emph{playbook} \texttt{SkyfallCTI\allowbreak HashReputation}. El bloque «par» muestra los ocho analizadores ejecutándose simultáneamente: VirusTotal, MalwareBazaar, Triage, Team Cymru, Hybrid Analysis, PolySwarm, TweetFeed y filescan.io.}
+\label{fig:seq-uc-hash}
+\end{figure}
+\end{landscape}
+
+\section{Consulta en lenguaje natural}
+\label{subsec:uc-consulta}
+El analista formula una pregunta en lenguaje natural sobre el conocimiento acumulado (por ejemplo, qué grupos explotan una determinada familia de vulnerabilidades). El sistema traduce la pregunta a una consulta sobre el grafo, la ejecuta y devuelve una respuesta contextualizada, sin que el analista necesite conocer la sintaxis de consulta subyacente.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[uc] (uc) at (0,0) {Consultar en\\lenguaje natural};
+\begin{scope}[on background layer]
+\node[draw, rounded corners, fill=gray!4, fit=(uc), inner sep=12pt, label={[font=\small\bfseries]above:Skyfall-CTI}] (sys) {};
+\end{scope}
+\pic at (-5,0) {uml actor};
+\node[uclbl] at (-5,-1.1) {Analista};
+\pic at (5,0) {uml actor};
+\node[uclbl] at (5,-1.1) {Cliente \gls{llm}\\(LM Studio /\\Bifrost)};
+\draw[ucassoc] (-4.6,-0.2) -- (uc.west);
+\draw[ucassoc] (uc.east) -- (4.6,-0.2);
+\end{tikzpicture}
+\caption[Caso de uso: consulta en lenguaje natural]{Caso de uso «Consultar en lenguaje natural». El cliente \gls{llm} externo (LM Studio o Bifrost corporativo), a través de la capa \gls{mcp}, traduce la pregunta y la ejecuta de sólo lectura sobre el grafo.}
+\label{fig:uc-consulta-uml}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}
+\def\B{-12.2}
+\foreach \x/\name/\id in {
+  0/{Analista}/A,
+  3.2/{Cliente LLM}/L,
+  7.0/{mcp-gateway\\(Caddy)}/G,
+  11.2/{mcp-neo4j\\bridge}/NB,
+  15.0/{Neo4j}/N,
+  19.2/{mcp-intelowl\\bridge}/IB,
+  23.4/{intelowl\\client}/IC
+}{
+  \node[seqhead] (\id) at (\x,0) {\name};
+  \draw[gray!50,dashed] (\id.south) -- (\x,\B);
+}
+\draw[seqmsg] (0,-1.0) -- (3.2,-1.0) node[midway,above,font=\scriptsize]{pregunta en lenguaje natural};
+\draw[seqmsg] (3.2,-1.8) -- (7.0,-1.8) node[midway,above,font=\scriptsize]{\emph{tool\_call} + Bearer (SSE stream)};
+\draw[dashed,gray!60,line width=0.7pt] (8.4,-2.5) rectangle (24.6,-10.2);
+\node[font=\tiny\bfseries,gray!80,anchor=north west] at (8.5,-2.5) {par};
+\draw[seqmsg] (7.0,-3.0) -- (11.2,-3.0) node[midway,above,font=\scriptsize]{reverse proxy $\rightarrow$ \texttt{execute\_cypher}};
+\draw[seqmsg] (11.2,-3.8) -- (15.0,-3.8) node[midway,above,font=\scriptsize]{Cypher (sólo lectura)};
+\draw[seqret] (15.0,-4.6) -- (11.2,-4.6) node[midway,above,font=\scriptsize]{filas del grafo};
+\draw[seqret] (11.2,-5.4) -- (7.0,-5.4) node[midway,above,font=\scriptsize]{resultado JSON};
+\draw[seqmsg] (7.0,-6.4) -- (19.2,-6.4) node[midway,above,font=\scriptsize]{reverse proxy $\rightarrow$ \texttt{analyze\_observable}};
+\draw[seqmsg] (19.2,-7.2) -- (23.4,-7.2) node[midway,above,font=\scriptsize]{pub.\ \texttt{enrichment.requests}};
+\draw[seqret] (23.4,-8.0) -- (19.2,-8.0) node[midway,above,font=\scriptsize]{resultado IntelOwl};
+\draw[seqret] (19.2,-8.8) -- (7.0,-8.8) node[midway,above,font=\scriptsize]{bundle \gls{stix}~2.1};
+\draw[seqret] (7.0,-9.6) -- (3.2,-9.6) node[midway,above,font=\scriptsize]{herramienta respondida (SSE)};
+\draw[seqret] (3.2,-11.0) -- (0,-11.0) node[midway,above,font=\scriptsize]{respuesta contextualizada (Markdown)};
+\end{tikzpicture}%
+}
+\caption[Diagrama de secuencia: consulta en lenguaje natural]{Secuencia expandida de la consulta en lenguaje natural mediante \gls{mcp}. El bloque «par» muestra las dos herramientas disponibles: \texttt{execute\_cypher} (consulta directa sobre Neo4j vía mcp-neo4j-bridge) y \texttt{analyze\_observable} (enriquecimiento bajo demanda vía mcp-intelowl-bridge). El \emph{gateway} Caddy autentica ambas llamadas con Bearer y las encamina por SSE.}
+\label{fig:seq-uc-consulta}
+\end{figure}
+\end{landscape}
+
+\section{Creación manual de entidades con STIX Forge}
+\label{subsec:uc-forge}
+El analista construye y persiste entidades \gls{stix}~2.1 de forma manual, sin conocer la sintaxis del estándar. Mediante una interfaz visual define objetos (indicadores, malware, vulnerabilidades, actores) y las relaciones entre ellos, y el sistema los ingiere directamente en el grafo mostrando en tiempo real las correlaciones detectadas con el conocimiento preexistente. Este caso cubre la incorporación de inteligencia que no procede de una fuente automatizada, como los hallazgos propios de una investigación.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[uc] (uc) at (0,0) {Crear entidades\\(STIX Forge)};
+\begin{scope}[on background layer]
+\node[draw, rounded corners, fill=gray!4, fit=(uc), inner sep=12pt, label={[font=\small\bfseries]above:Skyfall-CTI}] (sys) {};
+\end{scope}
+\pic at (-5,0) {uml actor};
+\node[uclbl] at (-5,-1.1) {Analista};
+\pic at (5,0) {uml actor};
+\node[uclbl] at (5,-1.1) {Visualizador\\\acrshort{oasis}};
+\draw[ucassoc] (-4.6,-0.2) -- (uc.west);
+\draw[ucassoc] (uc.east) -- (4.6,-0.2);
+\end{tikzpicture}
+\caption[Caso de uso: creación manual de entidades con STIX Forge]{Caso de uso «Crear entidades (STIX Forge)». El analista define el bundle visualmente y, de forma opcional, sube su JSON al visualizador \gls{oasis} externo.}
+\label{fig:uc-forge-uml}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}
+\def\B{-15.0}
+\foreach \x/\name/\id in {
+  0/{Analista}/A,
+  3.4/{skyfall-ui\\(Forge)}/U,
+  7.0/{skyfall-api}/P,
+  10.8/{Neo4j}/N,
+  14.6/{Vis.\ OASIS}/V
+}{
+  \node[seqhead] (\id) at (\x,0) {\name};
+  \draw[gray!50,dashed] (\id.south) -- (\x,\B);
+}
+\draw[seqmsg] (0,-1.0) -- (3.4,-1.0) node[midway,above,font=\scriptsize]{define entidades y relaciones};
+\draw[seqmsg] (3.4,-1.8) -- (7.0,-1.8) node[midway,above,font=\scriptsize]{\texttt{POST /stix/build} + Forge-Token (SSE stream)};
+\draw[seqmsg] (7.0,-2.6) -- (10.8,-2.6) node[midway,above,font=\scriptsize]{\texttt{MERGE} objetos \gls{stix}~2.1 (síncrono)};
+\draw[seqret] (10.8,-3.4) -- (7.0,-3.4) node[midway,above,font=\scriptsize]{ack + vecindario inicial};
+\draw[dashed,gray!60,line width=0.7pt] (-0.5,-4.2) rectangle (12.2,-9.6);
+\node[font=\tiny\bfseries,gray!80,anchor=north west] at (-0.4,-4.2) {loop [18 fases: INGESTION $\rightarrow$ GRAPH\_EVENTS]};
+\draw[seqmsg] (7.0,-4.8) -- (10.8,-4.8) node[midway,above,font=\scriptsize]{\texttt{MATCH} correlaciones + \texttt{MERGE} inferidas};
+\draw[seqret] (10.8,-5.6) -- (7.0,-5.6) node[midway,above,font=\scriptsize]{correlaciones detectadas};
+\draw[seqret] (7.0,-6.4) -- (3.4,-6.4) node[midway,above,font=\scriptsize]{SSE event \{fase, tipo, correlaciones, nodos\}};
+\draw[seqret] (3.4,-7.2) -- (0,-7.2) node[midway,above,font=\scriptsize]{progreso en tiempo real};
+\draw[seqret] (7.0,-10.4) -- (3.4,-10.4) node[midway,above,font=\scriptsize]{SSE close: 18/18 fases completas};
+\draw[seqret] (3.4,-11.2) -- (0,-11.2) node[midway,above,font=\scriptsize]{bundle completo + correlaciones + grafo};
+\draw[seqmsg] (0,-12.4) -- (14.6,-12.4) node[midway,above,font=\scriptsize]{sube JSON del bundle (manual, opcional)};
+\draw[seqret] (14.6,-13.2) -- (0,-13.2) node[midway,above,font=\scriptsize]{grafo \gls{stix}~2.1 renderizado};
+\end{tikzpicture}%
+}
+\caption[Diagrama de secuencia: creación manual de entidades con STIX Forge]{Secuencia expandida del caso «STIX Forge»: tras el \texttt{MERGE} síncrono de los objetos en Neo4j, se ejecutan 18 fases de inferencia (de INGESTION a GRAPH\_EVENTS) cuyo progreso se notifica en tiempo real al analista mediante SSE. De forma opcional, el analista sube el JSON del bundle al visualizador \gls{oasis}.}
+\label{fig:seq-uc-forge}
+\end{figure}
+\end{landscape}
+
+\let\addcontentsline\svaddcl% restaurar indice
+%─────────────────────────────────────────────────────────────────────────────
+\chapter{Implementación}
+\label{chap:implementacion}
+%═════════════════════════════════════════════════════════════════════════════
+
+En este capítulo se materializan sobre tecnologías concretas las decisiones del \cref{chap:diseno} y se describe la implementación siguiendo el recorrido completo de una pieza de inteligencia a través de la plataforma. Tras justificarse la elección de cada tecnología (\cref{sec:herramientas}) y detallarse el modelo de datos \gls{stix}~2.1 (\cref{subsec:modelo-stix}), se sigue el ciclo de vida del dato, que recorre cuatro etapas: recoger, enriquecer, correlacionar y guardar. Primero se explica cómo se recogen las fuentes y se ingieren, transportándose de forma asíncrona a través de Apache Kafka. Después, cómo se enriquecen los observables con IntelOwl. A continuación, cómo se correlacionan y se guardan en el grafo, incluyendo la fórmula de la puntuación de riesgo, y se publican en la instancia corporativa de OpenCTI. Seguidamente, cómo se consultan desde la interfaz web mediante la \gls{api} central y mediante la capa \gls{mcp}, accesible por las dos vías habilitadas: un cliente local con LM Studio y el Bifrost corporativo. Por último, cómo se habilita la búsqueda semántica sobre el grafo mediante \gls{rag} y cómo el analista puede crear entidades \gls{stix} de forma manual con STIX Forge.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Justificación tecnológica}
+\label{sec:herramientas}
+%─────────────────────────────────────────────────────────────────────────────
+
+Cada capacidad identificada en el \cref{sec:capacidades} se satisface con una tecnología concreta, elegida frente a sus alternativas tras una evaluación comparativa que atendió a la adecuación al dominio \gls{cti}, la compatibilidad con \gls{stix}~2.1, el peso operativo y la disponibilidad en despliegue autoalojado. Las tres tecnologías centrales, persistencia, mensajería y enriquecimiento, se justifican a continuación; las tablas comparativas completas se recogen en el \cref{anexo:tablas}.
+
+\paragraph{Base de datos: Neo4j.}
+Neo4j~\cite{neo4j} es la base de datos de grafos nativa más extendida, con un lenguaje de consulta propio (\textbf{Cypher}) diseñado para la navegación de relaciones. La naturaleza relacional de la inteligencia de amenazas, un \gls{ioc} se vincula a una IP, a una campaña, a técnicas y a actores, hace que expresar estas consultas mediante patrones de grafo sea más intuitivo y eficiente que con cualquier alternativa relacional o documental~\cite{neo4j-cybersecurity-fit}, como compara la \cref{tab:seleccion-neo4j}. La propuesta inicial contemplaba un enfoque híbrido con Elasticsearch~\cite{neo4j-vs-elasticsearch}, pero el índice full-text de Neo4j resultó suficiente, por lo que se adoptó como única capa de persistencia.
+
+\paragraph{Mensajería asíncrona: Apache Kafka.}
+\textbf{Apache Kafka}~\cite{kafka} es la columna vertebral de la mensajería. Interponerlo entre los productores de datos (crawlers, ingestores, IntelOwl) y los consumidores (consumer-neo4j, skyfall-api) responde al principio de \textbf{desacoplamiento} exigido por el RNF2: cada componente evoluciona, se reinicia o escala de forma independiente, y los mensajes son durables y reprocesables ante un fallo del consumidor. La \cref{tab:seleccion-kafka} compara las alternativas evaluadas.
+
+\paragraph{Orquestación OSINT: IntelOwl.}
+IntelOwl~\cite{intelowl} se despliega como servicio Docker independiente y soporta más de 20 analizadores que cubren las fuentes más relevantes para el análisis de \glspl{ioc} (VirusTotal~\cite{virustotal}, AbuseIPDB~\cite{abuseipdb}, CrowdSec~\cite{crowdsec}, Shodan, URLScan, AlienVault \gls{otx}~\cite{alienvault-otx}). Su arquitectura de \textit{plugins} centraliza credenciales y reintentos de decenas de APIs heterogéneas y devuelve los resultados en \gls{stix}~2.1, evitando una capa de normalización propia; la alternativa, un cliente por fuente, se descartó por inasumible, como recoge la \cref{tab:seleccion-intelowl}.
+
+\section{Modelo de datos: STIX~2.1 en Neo4j}
+\label{subsec:modelo-stix}
+%─────────────────────────────────────────────────────────────────────────────
+
+El modelo de datos de la plataforma adopta \gls{stix}~2.1 como lenguaje común y lo proyecta sobre el grafo de propiedades etiquetadas de Neo4j. \gls{stix} organiza la inteligencia en tres familias de objetos. Los objetos de dominio (\emph{STIX Domain Objects}) describen entidades analíticas, como indicadores, malware, vulnerabilidades, técnicas, campañas o actores. Los objetos observables (\emph{STIX Cyber-observable Objects}) representan artefactos técnicos concretos, como direcciones IP, dominios, URL o ficheros. Por último, los objetos de relación (\emph{STIX Relationship Objects}) expresan los vínculos dirigidos entre los anteriores. Esta separación entre el dato técnico, su interpretación analítica y la relación que los conecta encaja de forma natural con un grafo, en el que las dos primeras familias se materializan como nodos y la tercera como aristas dirigidas.
+
+Cada tipo \gls{stix}~2.1 se mapea a una etiqueta semántica de Neo4j según la \cref{tab:stix-labels}. La proyección no es directa: los nombres de tipo \gls{stix} incluyen caracteres no admitidos en las etiquetas de Neo4j, en particular el guion (\texttt{-}) de tipos como \texttt{ipv4-addr}, \texttt{domain-name} o \texttt{attack-pattern}. Por ello cada tipo se traduce a una etiqueta válida y legible (\texttt{IP}, \texttt{Domain}, \texttt{Technique}), lo que permite formular consultas Cypher expresivas sobre nombres intuitivos en lugar de sobre los identificadores internos de los objetos \gls{stix}.
+
+Las relaciones principales que conectan estos nodos son: \texttt{RESOLVES\_TO} (dominio a IP), \texttt{RELATED\_TO} (genérica entre observables), \texttt{USES} (ThreatActor a Malware o Technique), \texttt{INDICATES} (Indicator a Malware), \texttt{TARGETS} (Campaign a Location o Identity), \texttt{ATTRIBUTED\_TO} (Campaign a ThreatActor), \texttt{REFERENCES} (Report a Indicator) y \texttt{CREATED\_BY} (cualquier objeto a Identity). Cada arista conserva como propiedades el tipo de relación \gls{stix} original, un nivel de confianza y, cuando procede, un código de correlación que indica por qué dos entidades se vincularon, lo que permite auditar la procedencia de cada inferencia. La \cref{fig:grafo-stix} ilustra un fragmento representativo del modelo, en el que un observable recién analizado queda conectado con el conocimiento estructurado preexistente.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  gnode/.style={draw, rounded corners, align=center, inner sep=4pt, minimum height=0.8cm, font=\footnotesize},
+  obs/.style={gnode, fill=tfgblue!12},
+  sdo/.style={gnode, fill=orange!15},
+  rel/.style={-Latex, line width=0.5pt, gray!60!black},
+  rl/.style={font=\scriptsize\ttfamily, fill=white, inner sep=1pt},
+]
+\node[obs] (dom) at (0,0)    {Domain};
+\node[obs] (ip)  at (3.4,0)  {IP};
+\node[obs] (ind) at (3.4,2)  {Indicator};
+\node[sdo] (mal) at (7,2)    {Malware};
+\node[sdo] (tec) at (10.6,2) {Technique};
+\node[sdo] (is)  at (7,4)    {IntrusionSet};
+\node[sdo] (cam) at (3.4,4)  {Campaign};
+\node[sdo] (vul) at (10.6,0) {Vulnerability};
+\node[sdo] (mit) at (10.6,4) {Mitigation};
+
+\draw[rel] (dom) -- node[rl]{RESOLVES\_TO} (ip);
+\draw[rel] (ind) -- node[rl,sloped]{RELATED\_TO} (ip);
+\draw[rel] (ind) -- node[rl]{INDICATES} (mal);
+\draw[rel] (mal) -- node[rl]{USES} (tec);
+\draw[rel] (is)  -- node[rl]{USES} (mal);
+\draw[rel] (cam) -- node[rl,sloped]{ATTRIBUTED\_TO} (is);
+\draw[rel] (mal) -- node[rl,sloped]{EXPLOITS} (vul);
+\draw[rel] (mit) -- node[rl]{MITIGATES} (tec);
+\end{tikzpicture}%
+}
+\caption[Fragmento del modelo de datos STIX~2.1 sobre Neo4j]{Fragmento del modelo de datos. En azul, los objetos observables (\glspl{sco}); en naranja, los objetos de dominio (\emph{SDO}). Las aristas conservan el tipo de relación \gls{stix} original, además de su confianza y código de correlación.}
+\label{fig:grafo-stix}
+\end{figure}
+
+Los resultados de los analizadores externos se persisten como propiedades extendidas con prefijo \texttt{x\_}, como \texttt{x\_vt\_malicious}, \texttt{x\_abuseipdb\_abuse\_confidence\_score}, \texttt{x\_crowdsec\_blocklists}, \texttt{x\_mitre\_id} o \texttt{x\_otx\_pulse}. Este mecanismo de extensión permite enriquecer cada entidad con las métricas concretas de cada fuente sin alterar el esquema base ni perder la compatibilidad conceptual con la especificación \gls{stix}~2.1. Sobre estas propiedades se apoyan después tanto el cálculo de la puntuación de riesgo como las consultas de la interfaz.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Pipeline de ingesta de inteligencia}
+\label{sec:procedimientos}
+%─────────────────────────────────────────────────────────────────────────────
+
+La recopilación de inteligencia se estructuró en torno a dos estrategias complementarias: la \textbf{ingesta pasiva}, que puebla el grafo de conocimiento de forma autónoma a partir de fuentes externas, y el \textbf{enriquecimiento bajo demanda}, que amplía el contexto de un observable concreto en el momento en que el analista lo solicita.
+
+\subsection{Fuentes de ingesta periódica}
+\label{subsec:ingesta-pasiva}
+
+La ingesta periódica de inteligencia se apoya en dos mecanismos complementarios. Por un lado, varios servicios autónomos ejecutan sus propios bucles de sondeo con la periodicidad configurada, sin depender de ningún orquestador externo. Por otro, n8n, el orquestador de flujos de trabajo incluido en la pila, dispara flujos propios que amplían la ingesta con fuentes adicionales. Se describen primero los servicios autónomos y, a continuación, los flujos de n8n.
+
+\paragraph{OTX AlienVault.}
+El servicio \texttt{mitre-ingestor} ejecuta de forma autónoma un bucle de sondeo sobre la \gls{api} de AlienVault \gls{otx} \cite{alienvault-otx}. En cada ciclo obtiene la lista de pulsos suscritos modificados desde la última ejecución. Para cada pulso recupera hasta 100 indicadores y filtra únicamente los de tipo \texttt{IPv4}, \texttt{IPv6}, \texttt{domain} u \texttt{hostname}. Cada indicador se convierte en un objeto \texttt{indicator} \gls{stix}~2.1 y el conjunto de indicadores de un mismo pulso se agrupa en un objeto \texttt{report} \gls{stix}. Finalmente, el bundle resultante se publica en el tópico Kafka \texttt{enrichment.results}.
+
+\paragraph{Feeds \gls{ioc} vía feeds2stix.}
+El servicio \texttt{feeds2stix-runner} también opera de forma autónoma, gestionando la ejecución de un repositorio propio de procesadores de feeds \cite{feeds2stix}. Dicho repositorio es una versión mejorada (\emph{fork}) del proyecto feeds2stix que enriquece cada dirección IP, y algunos dominios, con datos de geolocalización de MaxMind GeoIP2~\cite{maxmind-geoip2} antes de la conversión, de modo que los observables llegan al grafo ya con su país y sistema autónomo de origen. Al arrancar, clona o actualiza el repositorio mediante \texttt{git pull} y descubre automáticamente los procesadores de feeds disponibles. Cada procesador descarga un feed público de amenazas, lo normaliza y lo convierte al formato \gls{stix}~2.1. Los bundles generados se escriben en un directorio de salida compartido que \texttt{consumer-neo4j} monitoriza mediante un \emph{watcher} de sistema de ficheros. El runner ejecuta los procesadores en ciclos periódicos (variable \texttt{FEEDS2STIX\_POLL\_SECONDS}, por defecto seis horas) y puede habilitarse o deshabilitarse en caliente mediante la variable de entorno \texttt{FEEDS2STIX\_ENABLED}.
+
+Se integraron doce procesadores que cubren las principales familias de feeds \gls{osint} de reputación, \emph{phishing} y distribución de malware. La \cref{tab:feeds2stix} detalla cada uno con su fuente y el tipo de observable que produce.
+
+\paragraph{Flujos orquestados por n8n.}
+A diferencia de los servicios anteriores, n8n actúa como planificador externo de cuatro flujos propios que amplían la ingesta con fuentes adicionales y un canal de síntesis mediante \glspl{llm}.
+
+El \textbf{flujo de dominios maliciosos} (\cref{fig:n8n-domains}) descarga la lista pública de dominios maliciosos del repositorio \texttt{amitambekar510/\allowbreak Malicious-\allowbreak Domain-\allowbreak Threat-List}~\cite{malicious-domain-list}, normaliza cada entrada al tipo \texttt{domain-name} \gls{stix} y la publica en Kafka con una cadencia regulada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/n8nGetDomains}
+\caption[Flujo n8n de ingesta periódica de dominios maliciosos (GitHub)]{Flujo n8n de ingesta periódica de dominios maliciosos. El nodo \emph{HTTP Request} descarga la lista del repositorio \texttt{amitambekar510/\allowbreak Malicious-\allowbreak Domain-\allowbreak Threat-List} (GitHub), \emph{Code in JavaScript} normaliza cada entrada, y \emph{Loop over Items} publica los dominios en Kafka con pausa regulada.}
+\label{fig:n8n-domains}
+\end{figure}
+
+El \textbf{flujo de IPs comprometidas} (\cref{fig:n8n-ips}) replica esa estructura sobre la lista \texttt{compromised-ips.txt} de Emerging Threats~\cite{emergingthreats-compromised}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/n8nIPS}
+\caption[Flujo n8n de ingesta periódica de IPs comprometidas (Emerging Threats)]{Flujo n8n de ingesta periódica de IPs comprometidas desde la lista \texttt{compromised-ips.txt} de Emerging Threats. La estructura es análoga al flujo de dominios; el nodo \emph{Limit} aparece desactivado para ingestar el listado completo.}
+\label{fig:n8n-ips}
+\end{figure}
+
+El \textbf{flujo de KEVs} (\cref{fig:n8n-kevs}) consulta el servicio \texttt{kevin-api} \cite{kevin-tool}, que consolida el catálogo \gls{cisa} \gls{kev}, las puntuaciones \gls{cvss} de la \gls{nvd} y las fichas de técnicas \gls{mitre}, fusiona esas fuentes y publica cada vulnerabilidad como objeto \texttt{vulnerability} \gls{stix}~2.1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/n8nKEVS}
+\caption[Flujo n8n de ingesta de KEVs (CISA)]{Flujo n8n de ingesta de vulnerabilidades explotadas activamente. Consulta \texttt{kevin-api} y lanza en paralelo peticiones a \gls{nvd} y MITRE; los resultados se fusionan, se convierten a \gls{stix}~2.1 y se publican en Kafka.}
+\label{fig:n8n-kevs}
+\end{figure}
+
+Por último, el \textbf{flujo Grok / síntesis LLM} (\cref{fig:n8n-grok}) conecta n8n, a través del \emph{gateway} Vercel~AI~\cite{vercel-ai-gateway}, con el modelo \emph{Grok}~\cite{grok-xai}, que extrae indicadores de compromiso de publicaciones de Twitter (X) y genera un resumen estructurado de las amenazas activas; el resultado se publica en Kafka sin intervención del analista.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{img/n8nGrok}
+\caption[Flujo n8n de síntesis LLM vía Vercel AI (Grok)]{Flujo n8n de síntesis mediante el modelo \emph{Grok}: a través del gateway Vercel AI, un \emph{Basic LLM Chain} emplea Grok para extraer indicadores de compromiso de publicaciones de Twitter (X) y generar un resumen estructurado de amenazas activas. El \emph{Structured Output Parser} normaliza la salida y el nodo Kafka la publica en el tópico de enriquecimiento.}
+\label{fig:n8n-grok}
+\end{figure}
+
+\subsection{Fuentes de ingesta masiva}
+\label{subsec:ingesta-masiva}
+
+Ciertas fuentes presentan un carácter estático o requieren una descarga masiva inicial. Para estas fuentes se crearon contenedores Python autónomos que ejecutan su lógica una sola vez al iniciarse.
+
+\paragraph{MITRE ATT\&CK.}
+El servicio \texttt{mitre-ingestor} descarga los tres dominios de la base de conocimiento MITRE ATT\&CK \cite{mitre-taxii} en formato \gls{stix}~2.1 directamente desde el repositorio oficial de GitHub (\texttt{mitre-attack/\allowbreak attack-stix-data}): \texttt{enterprise-attack}, \texttt{mobile-attack} e \texttt{ics-attack}. El ingestor espera hasta 75~segundos a que Neo4j esté disponible y a continuación carga todos los objetos mediante sentencias \texttt{MERGE} agrupadas por lotes de 1.000~nodos, asignando a cada \texttt{attack-pattern} la etiqueta \texttt{Technique} y almacenando el identificador ATT\&CK en la propiedad \texttt{x\_mitre\_id}.
+
+\paragraph{Dataset CTI de Telegram vía GitHub.}
+El servicio \texttt{telegram-crawler} actúa como un \emph{fetcher} del repositorio público \texttt{OPTIMA-CTI/Telegram-CTI} \cite{optima-cti-telegram}. El servicio enumera los ficheros del directorio \texttt{IoC\_Dataset} mediante la \gls{api} de GitHub y descarga únicamente los ficheros nuevos o modificados. Para cada fila de la hoja de cálculo, infiere el tipo de observable y construye un bundle \gls{stix} compuesto por un \texttt{identity} estable, un \texttt{indicator} con el patrón \gls{stix} correspondiente y un \texttt{report} que registra el canal de procedencia.
+
+\subsection{El consumidor universal: consumer-neo4j}
+\label{subsec:consumer-neo4j}
+
+Todos los bundles \gls{stix} producidos por las rutas periódicas convergen en \texttt{consumer-neo4j}, un proceso Python que implementa el patrón \emph{consumer} sobre Apache Kafka y un \emph{watcher} de directorio para los bundles volcados por feeds2stix. Al iniciar, en Neo4j se crean restricciones de unicidad por tipo semántico e índices auxiliares sobre propiedades frecuentemente consultadas para garantizar la deduplicación y la velocidad de las consultas Cypher.
+
+Cada mensaje Kafka contiene un bundle \gls{stix} serializado como \gls{json}. El bundle se deserializa, los objetos se separan en nodos y aristas, y se cargan mediante sentencias \texttt{MERGE} que garantizan idempotencia: si el nodo ya existe (identificado por su campo \texttt{id} \gls{stix}, que es un UUID5 determinista para los \glspl{ioc}) simplemente se actualizan sus propiedades sin crear duplicados. El tipo \gls{stix} se mapea a una etiqueta Neo4j semántica según la \cref{tab:stix-labels}.
+
+\paragraph{Motor de correlación automática.}
+La aportación diferencial de \texttt{consumer-neo4j} no es la mera persistencia, sino el motor de correlación que se ejecuta tras cargar cada bundle: se infieren relaciones nuevas entre los objetos recién llegados y el conocimiento preexistente, convirtiendo observables aislados en una red de evidencias conectadas. Cada arista inferida se etiqueta con un código de correlación \texttt{C-*}, un nivel de confianza y su fuente, lo que permite auditar después por qué se creó cada vínculo.
+
+El proceso parte de una fase de normalización, consolidación de \glspl{ioc} duplicados, reconstrucción de los nombres de \glspl{cve} y \glspl{cwe}, canonicalización de técnicas por su identificador ATT\&CK y materialización de nodos de país, campaña e infraestructura, y, sobre ella, aplica varias familias de reglas: deduplicación de entidades equivalentes (\texttt{SAME\_AS}), anclaje de \glspl{ioc} y malware a técnicas MITRE ATT\&CK (\texttt{EXHIBITS}), correlación de vulnerabilidades con software, actores y campañas a través de su \gls{cwe}, reconstrucción de cadenas de infección (indicador $\rightarrow$ malware $\rightarrow$ vulnerabilidad $\rightarrow$ software) y agrupación geográfica por país de origen. La \cref{fig:correlacion-ejemplo} ilustra el resultado a partir de una dirección IP recién ingerida.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  cnode/.style={draw, rounded corners, align=center, inner sep=4pt, font=\footnotesize},
+  newn/.style={cnode, very thick, fill=tfgblue!15},
+  exist/.style={cnode, fill=orange!12},
+  inf/.style={-Latex, dashed, line width=0.5pt, gray!60!black},
+  il/.style={font=\scriptsize\ttfamily, fill=white, inner sep=1pt},
+]
+\node[newn] (ip) at (0,0) {IP\\(recién ingerida)};
+\node[exist] (mal) at (-4.2,1.9) {Malware};
+\node[exist] (tec) at (0,2.7) {Technique};
+\node[exist] (cam) at (4.2,1.9) {Campaign};
+\node[exist] (loc) at (-3.2,-2) {Location};
+\node[exist] (vul) at (3.2,-2) {Vulnerability};
+\draw[inf] (ip) -- node[il]{INDICATES} (mal);
+\draw[inf] (ip) -- node[il]{EXHIBITS} (tec);
+\draw[inf] (ip) -- node[il,sloped]{pulso OTX} (cam);
+\draw[inf] (ip) -- node[il,sloped]{LOCATED\_IN} (loc);
+\draw[inf] (ip) -- node[il,sloped]{cadena CVE} (vul);
+\end{tikzpicture}
+\caption[Ejemplo de correlación automática creada por consumer-neo4j]{Ejemplo de las relaciones (en línea discontinua) que el motor de correlación infiere de forma automática a partir de una dirección IP recién ingerida, conectándola con el conocimiento estructurado preexistente.}
+\label{fig:correlacion-ejemplo}
+\end{figure}
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Enriquecimiento de observables bajo demanda}
+\label{sec:enriquecimiento}
+%─────────────────────────────────────────────────────────────────────────────
+
+Una vez poblado el grafo de forma autónoma con la ingesta pasiva, los observables que el analista investiga se enriquecen bajo demanda siguiendo el flujo que se describe a continuación. Cada \gls{ioc} consultado se analiza en el momento contra múltiples fuentes externas, se persiste en el grafo y se correlaciona con el conocimiento ya almacenado, de modo que cada investigación amplía la memoria de inteligencia común.
+
+\subsection{Flujo de análisis con IntelOwl}
+\label{subsec:enriquecimiento-demanda}
+
+Cuando el analista introduce un observable en la interfaz web, el análisis se delega en IntelOwl mediante su \gls{api} REST. Los analizadores configurados (VirusTotal \cite{virustotal}, AbuseIPDB \cite{abuseipdb}, CrowdSec \cite{crowdsec}, Shodan, URLScan, GreyNoise \cite{greynoise}, entre otros) se ejecutan en paralelo y los resultados brutos de cada fuente se devuelven a \texttt{intelowl-client}. Este servicio intermediario convierte esos resultados a un bundle \gls{stix} estructurado y lo publica en el tópico \texttt{enrichment.results} de Kafka, de modo que también queda persistido en Neo4j para consultas futuras. Paralelamente, en \texttt{skyfall-api} se calcula una puntuación de riesgo propia ponderando las señales de reputación.
+
+\paragraph{Selección de playbook por tipo de observable.}
+En \texttt{intelowl-client} no se lanza un conjunto fijo de analizadores. Primero se identifica el tipo del observable (IP, dominio o URL, o hash) y se selecciona automáticamente el \emph{playbook} IntelOwl adecuado, que agrupa los analizadores pertinentes para ese tipo. La \cref{tab:playbooks} recoge la correspondencia. Los nombres de los playbooks son configurables mediante las variables de entorno \texttt{IP\_PLAYBOOK}, \texttt{URL\_PLAYBOOK} y \texttt{HASH\_PLAYBOOK}; si el mensaje Kafka no fuerza un playbook explícito, la selección por tipo es la que prevalece. La concurrencia de jobs simultáneos se controla con un \texttt{asyncio.Semaphore} sobre \texttt{uvloop}.
+
+\paragraph{Conversión a STIX y encadenamiento.}
+Una vez finalizado el job, \texttt{intelowl-client} delega la traducción de los resultados brutos a \gls{stix}~2.1 en un converter especializado por tipo: \texttt{stix\_converter\_ip.py} para direcciones IP, \texttt{stix\_converter\_web.py} para dominios y URL, y \texttt{stix\_converter\_hash.py} para hashes. Cada converter recorre los \texttt{analyzer\_reports} del job, extrae las señales relevantes de cada analizador y genera objetos \texttt{indicator}, \texttt{sighting} y \texttt{note}, además de los \glspl{sco} del observable. Para dominios y URL, el converter resuelve las direcciones IP asociadas y crea relaciones \texttt{resolves-to}; cada IP resuelta se reanaliza encadenando un nuevo job con el playbook de IP, de modo que un único dominio puede arrastrar al grafo toda su infraestructura. Sobre estos datos se construye la puntuación de riesgo (\cref{subsec:risk-score}) y, si está habilitada, la publicación en OpenCTI (\cref{subsec:opencti}).
+
+\subsection{Sistema de puntuación de riesgo Skyfall}
+\label{subsec:risk-score}
+
+\emph{Skyfall Risk Score} es una métrica compuesta calculada íntegramente en el servidor (función \texttt{\_skyfall\_risk\_score}) que pondera señales de reputación heterogéneas en una escala [0, 100]: las detecciones de VirusTotal, la confianza y los informes de abuso de AbuseIPDB, los patrones de CrowdSec, la confianza del propio indicador y los veredictos de otros motores. Cada señal contribuye con un máximo de puntos acotado, la suma se limita al rango [0, 100] y, sobre el resultado, se asigna un nivel categórico (\textsc{low}, \textsc{medium} o \textsc{high}). La formulación matemática completa, con la función de escalado de VirusTotal, el peso de cada señal y los umbrales de nivel, se recoge en el \cref{anexo:risk-formula}.
+
+La puntuación no sustituye al criterio del analista, pero permite ordenar automáticamente las investigaciones y destacar los observables de mayor prioridad en el dashboard.
+
+\subsection{Publicación en OpenCTI corporativo}
+\label{subsec:opencti}
+
+La integración con la instancia OpenCTI corporativa (RF10) se resolvió dentro del propio \texttt{intelowl-client}. Se valoraron dos vías. La primera era el conector nativo IntelOwl~$\rightarrow$~OpenCTI que ofrece la plataforma de serie. Esta opción apenas aporta valor: publica el observable básico como un objeto aislado, sin las etiquetas por analizador, sin el contexto correlacionado y sin las relaciones \texttt{resolves-to} que sí contiene el bundle de Skyfall. Por ello se descartó en favor de exportar el bundle \gls{stix}~2.1 completo que el cliente ya genera.
+
+La vía adoptada reutiliza el bundle existente y lo empuja a OpenCTI mediante la biblioteca oficial \texttt{pycti}~\cite{pycti}. La lógica se reparte en dos módulos. El módulo \texttt{opencti\_client.py} es un envoltorio sobre \texttt{pycti.\allowbreak OpenCTIApiClient}. Importa \texttt{pycti} solo cuando se necesita y admite un modo de prueba (\emph{dry-run}) que no escribe en OpenCTI. Para no repetir consultas, mantiene en caché las definiciones de etiquetas y marcados \gls{tlp}, y reutiliza siempre la misma identidad autora. Su método \texttt{import\_bundle} vuelca el bundle a un fichero temporal y delega en \texttt{import\_bundle\_\allowbreak from\_file(path, update=True)}, que deduplica las entidades por identificador \gls{stix}. El módulo \texttt{opencti\_integration.py} contiene la lógica específica de Skyfall: antes de importar, enriquece cada objeto del bundle con el marcado \gls{tlp} (\texttt{object\_marking\_refs}) y el \texttt{created\_by\_ref} de la identidad «Skyfall IntelOwl»; tras importar, etiqueta los \texttt{indicator} con una \emph{label} por analizador ejecutado con éxito (\texttt{analyzer:<nombre>}), además de \texttt{skyfall:intelowl} y el veredicto.
+
+La publicación está controlada por la variable de entorno \texttt{OPENCTI\_PUSH\_ENABLED}; si está desactivada, la función es un \emph{no-op}. Para no bloquear el bucle de eventos asíncrono, el envío se ejecuta mediante \texttt{run\_in\_executor} y cualquier excepción se captura y registra sin abortar el análisis ni la persistencia local, conforme a la condición de desacoplamiento fijada en el diseño.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Uso de LLMs}
+\label{sec:microservicios}
+%─────────────────────────────────────────────────────────────────────────────
+
+La plataforma incorpora dos capacidades basadas en modelos de lenguaje e inteligencia artificial sobre el grafo de conocimiento: la búsqueda semántica mediante \gls{rag} y la consulta en lenguaje natural a través del \gls{mcp}.
+
+\subsection{Búsqueda semántica con RAG}
+\label{subsec:rag-service}
+
+La búsqueda semántica se apoya en el servicio \texttt{rag-service}, un \textit{job} puntual (perfil \texttt{embed}) que crea índices vectoriales \gls{hnsw} en Neo4j sobre los siete tipos de nodo CTI relevantes, técnicas, malware, mitigaciones, grupos, vulnerabilidades, herramientas y campañas, y vectoriza el texto de cada nodo (propiedades \texttt{name} y \texttt{description}). Los \emph{embeddings} se generan a través de una \gls{api} compatible con OpenAI por dos vías intercambiables: una local con LM Studio y el modelo \texttt{Qwen3-Embedding-4B} (2\,560 dimensiones) y otra corporativa a través del Bifrost con \texttt{Qwen/Qwen3-Embedding-8B} (4\,096 dimensiones). Una vez vectorizado el grafo, \texttt{skyfall-api} expone \texttt{POST /rag/search}, que transforma la consulta del analista en un vector y recupera por similitud coseno las entidades más próximas, y \texttt{GET /rag/indexes}, que informa de la cobertura de cada índice.
+
+\subsection{Consulta en lenguaje natural con MCP}
+\label{subsec:mcp-bridges}
+
+La consulta en lenguaje natural se habilita mediante el \gls{mcp}~\cite{mcp-intro}, un protocolo abierto de Anthropic, rediseñado para ser compatible con clientes externos como el Bifrost corporativo. La capa se compone de tres elementos: \texttt{mcp-neo4j-bridge}, que empaqueta \texttt{mcp-neo4j-cypher} de Neo4j Labs para que los \glspl{llm} generen y ejecuten consultas Cypher sobre el grafo; \texttt{mcp-intelowl-bridge}, un servidor FastMCP con las herramientas \texttt{analyze\_observable} y \texttt{get\_job\_status} sobre \texttt{intelowl-client}; y \texttt{mcp-gateway} (Caddy), que valida un \emph{token} Bearer y hace de \emph{reverse proxy} SSE hacia los bridges, únicos accesibles a través de él. La \cref{fig:mcp-arq} resume esta arquitectura.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners, align=center, inner sep=6pt, minimum height=1.1cm},
+  cli/.style={box, fill=gray!8},
+  gw/.style={box, very thick, fill=tfgblue!12},
+  br/.style={box, fill=orange!15},
+  store/.style={box, fill=green!12},
+  flow/.style={-Latex, line width=0.6pt},
+]
+\node[cli] (cli) at (0,0) {Cliente \gls{mcp}\\Bifrost corporativo\\/ LM Studio};
+\node[gw]  (gw)  at (4.6,0) {\texttt{mcp-gateway}\\(Caddy 2)\\valida \emph{Bearer}\\puertos 9001/9002};
+\node[br]  (bn)  at (9.6,1.4) {\texttt{mcp-neo4j-bridge} :9001\\(mcp-neo4j-cypher)};
+\node[br]  (bi)  at (9.6,-1.4){\texttt{mcp-intelowl-bridge} :9002\\(FastMCP)};
+\node[store] (neo) at (14.3,1.4) {Neo4j\\:7687};
+\node[store] (ic)  at (14.3,-1.4){intelowl-client\\:8000};
+
+\draw[flow] (cli) -- node[above,font=\scriptsize,align=center]{HTTP + Bearer\\(SSE)} (gw);
+\draw[flow] (gw.east) -- node[above,sloped,font=\scriptsize]{reverse proxy} (bn.west);
+\draw[flow] (gw.east) -- node[below,sloped,font=\scriptsize]{reverse proxy} (bi.west);
+\draw[flow] (bn) -- node[above,font=\scriptsize]{Cypher} (neo);
+\draw[flow] (bi) -- node[above,font=\scriptsize]{analyze} (ic);
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners, fill=gray!3, fit=(bn)(bi)(neo)(ic), inner sep=10pt, label={[font=\scriptsize]above:red interna Docker (\texttt{skyfall\_backbone})}] {};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption[Arquitectura de la capa MCP compatible con Bifrost]{Arquitectura de la capa \gls{mcp}. El gateway Caddy es el único componente con puertos publicados; valida el \emph{token} Bearer y redirige cada petición SSE al bridge correspondiente, que opera dentro de la red interna de Docker.}
+\label{fig:mcp-arq}
+\end{figure}
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{STIX Forge: creación manual de entidades STIX}
+\label{subsec:stix-forge}
+%─────────────────────────────────────────────────────────────────────────────
+
+Se implementó el módulo \emph{STIX Forge}, accesible mediante la ruta \texttt{/build}, que permite al analista construir y persistir objetos \gls{stix}~2.1 en Neo4j de forma manual, sin necesidad de conocer la sintaxis \gls{json} del estándar.
+
+La interfaz se organiza en tres paneles: una paleta de 18 tipos de entidades \gls{stix}, un lienzo de composición con modo de relaciones y un panel de inferencia en tiempo real.
+
+Para la composición visual del bundle, el editor se integró sobre \textbf{draw.io} (diagrams.net)~\cite{drawio}, una herramienta de diagramación de código abierto que aporta un lienzo maduro de arrastrar y soltar, conexión de nodos y serialización del diagrama. Cada figura del lienzo se corresponde con un objeto \gls{stix} y cada conexión con una relación, de modo que el grafo de inteligencia se dibuja con la misma comodidad que un diagrama convencional y el resultado se traduce a un bundle \gls{stix}~2.1 válido.
+
+Aunque STIX Forge es una vía de creación manual, los objetos que produce no quedan aislados: una vez ingeridos en el grafo, se correlacionan con el conocimiento preexistente igual que los procedentes del enriquecimiento automático. En particular, las entidades creadas se cruzan con los resultados aportados por el cliente IntelOwl, reputación, familias de malware, técnicas y vulnerabilidades, de manera que un indicador introducido a mano puede enlazarse automáticamente con los análisis previos del mismo observable y con las campañas o actores ya documentados.
+
+%═════════════════════════════════════════════════════════════════════════════
+\chapter{Pruebas}
+\label{chap:experimentacion}
+%═════════════════════════════════════════════════════════════════════════════
+
+Este capítulo recoge los resultados de la plataforma desde tres variantes complementarias. La primera es operativa: a través de los dashboards se ofrece una panorámica del conocimiento acumulado y del estado real del grafo. La segunda es técnica: se describe la integración continua con GitHub Actions, y el detalle de la batería de pruebas de integración se recoge en el \cref{anexo:material}. La tercera es funcional: se valida que la plataforma cubre los casos de uso definidos en el \cref{sec:casos-uso}, ilustrando cada escenario con la interfaz real.
+
+\section{Dashboards y estado del grafo}
+\label{sec:estado-grafo}
+%─────────────────────────────────────────────────────────────────────────────
+
+El estado real del grafo de conocimiento se ilustra con capturas de la propia interfaz de Skyfall-CTI, en concreto de los dashboards de la ruta \texttt{/dashboards}, que traducen los casi un millón de nodos del grafo en métricas y gráficos accionables. Las cifras agregadas que acompañan a estas capturas se obtuvieron de los endpoints \texttt{GET /graph/summary} y \texttt{GET /rag/indexes} de skyfall-api y se recogen en las \cref{tab:estado-grafo,tab:cobertura-rag}.
+
+El elevado volumen de nodos (casi un millón) refleja principalmente la ingesta de feeds \gls{osint} (URLs e indicadores) y del corpus completo de MITRE ATT\&CK; los 993\,336 nodos y 1\,997\,103 relaciones confirman la correcta persistencia de todas las fuentes configuradas.
+
+\subsection{Dashboards del grafo}
+\label{subsec:dashboards}
+
+El conocimiento acumulado se expone al analista a través de la ruta \texttt{/dashboards}, que reúne siete dashboards interactivos. El dashboard IOCs + GEO proyecta sobre un mapa mundial el país de origen de cada indicador (\cref{fig:dashboard-map}) y permite, además, lanzar el análisis bajo demanda del indicador seleccionado mediante IntelOwl (\texttt{POST /intelowl/analyze}), en lugar de limitarse a consultar los datos ya persistidos en Neo4j, actuando de este modo como punto de entrada al ciclo activo de investigación; el de desglose de IOC lo complementa con la distribución por tipo y por sistema autónomo (\cref{fig:dashboard-ioc}). Los cinco restantes resumen, respectivamente, los \emph{intrusion sets} (grupos \gls{apt} y sus alias), las técnicas MITRE ATT\&CK por plataforma y actor, las vulnerabilidades (\glspl{cve} y \glspl{kev}), las familias de malware por plataforma objetivo y el estado global del grafo (nodos, relaciones y cobertura semántica). Su detalle por panel se muestra a continuación.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.92\textwidth,keepaspectratio]{img/image}
+\caption[Dashboard IOCs + GEO: mapa global de origen de amenazas]{Dashboard IOCs + GEO de Skyfall-CTI: mapa mundial del origen geográfico de los \glspl{ioc}. En la captura, 326\,645 indicadores sobre 155 países, 116 campañas y 283 sistemas autónomos.}
+\label{fig:dashboard-map}
+\end{figure}
+\end{landscape}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/dashboard2}
+\caption[Dashboard de desglose de IOCs]{Dashboard de desglose de \glspl{ioc}: ranking de países de origen, distribución por tipo de indicador y por sistema autónomo de alojamiento, y clasificación de la infraestructura de red.}
+\label{fig:dashboard-ioc}
+\end{figure}
+
+\subsection{Intrusion Sets}
+\label{sec:dash-intrusion-set}
+El dashboard INTRUSION SET (\cref{fig:dash-intrusion-set}) ordena los grupos \gls{apt} por número de campañas atribuidas (encabezados por Sandworm Team, APT44 y APT29) e incluye una tabla de alias y denominaciones alternativas que facilita la correlación entre fuentes que nombran al mismo actor de forma distinta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/dashboardsAPT}
+\caption[Dashboard INTRUSION SET]{Dashboard INTRUSION SET: grupos \gls{apt} ordenados por campañas atribuidas y tabla de alias.}
+\label{fig:dash-intrusion-set}
+\end{figure}
+
+\subsection{Técnicas}
+\label{sec:dash-techniques}
+El dashboard TECHNIQUES (\cref{fig:dash-techniques}) resume el corpus de MITRE ATT\&CK persistido en el grafo: las plataformas más atacadas (Windows con 598 técnicas, Android con 89, Linux con 69), las técnicas empleadas por cada grupo y por cada actor, y las mitigaciones asociadas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/DashboardMITRE}
+\caption[Dashboard TECHNIQUES]{Dashboard TECHNIQUES: técnicas MITRE ATT\&CK por plataforma, por grupo y por actor, con sus mitigaciones.}
+\label{fig:dash-techniques}
+\end{figure}
+
+\subsection{Vulnerabilidades (CVEs)}
+\label{sec:dash-cves}
+El dashboard CVEs (\cref{fig:dash-cves}) consolida las vulnerabilidades del grafo: 572 \glspl{cve}, de las cuales 566 figuran en el catálogo \gls{kev} de explotación activa, con una puntuación \gls{cvss} máxima de 95 y 286 productos afectados. Incluye la probabilidad de explotación, la distribución por vector de ataque y el listado de \glspl{kev} explotadas en activo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/DashboardCVEs}
+\caption[Dashboard CVEs]{Dashboard CVEs: 572 \glspl{cve} (566 \glspl{kev}), probabilidad de explotación, vector de ataque y vulnerabilidades explotadas en activo.}
+\label{fig:dash-cves}
+\end{figure}
+
+\subsection{Malware}
+\label{sec:dash-malware}
+El dashboard MALWARE (\cref{fig:dash-malware}) muestra el reparto de las familias de malware por plataforma objetivo y el detalle de sus configuraciones conocidas, lo que permite contextualizar cada muestra dentro del panorama de amenazas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/DashboardMalware}
+\caption[Dashboard MALWARE]{Dashboard MALWARE: distribución de familias de malware por plataforma objetivo y sus configuraciones.}
+\label{fig:dash-malware}
+\end{figure}
+
+\subsection{Estado del grafo}
+\label{sec:dash-node-status}
+El dashboard NODE STATUS (\cref{fig:dash-node-status}) ofrece la radiografía completa del grafo: 993\,654 nodos, 1\,936\,070 relaciones y 30 tipos de nodo. Desglosa la distribución de nodos por tipo, los tipos de relación más frecuentes y la cobertura del índice semántico \gls{rag}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/dashboardsNodes}
+\caption[Dashboard NODE STATUS]{Dashboard NODE STATUS: total de nodos y relaciones, distribución por tipo de nodo, tipos de relación y cobertura del índice \gls{rag}.}
+\label{fig:dash-node-status}
+\end{figure}
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Ejemplos de datos reales en la base de datos}
+\label{sec:ejemplos-datos}
+%─────────────────────────────────────────────────────────────────────────────
+
+Para ilustrar el tipo de información que la plataforma llega a almacenar, esta sección recoge ejemplos de registros reales del grafo de conocimiento, tanto en las vistas de \emph{feed} en tiempo real como en el detalle de entidades concretas dentro del explorador de grafos.
+
+\subsection{Indicadores de compromiso}
+
+El \emph{feed} en vivo de \glspl{ioc} (\cref{fig:ej-realtime-ioc}) muestra los últimos indicadores incorporados al grafo, con su valor, tipo, origen y marca temporal de actualización.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/realtimeIOC}
+\caption[Feed en tiempo real de IOCs]{\emph{Feed} en tiempo real de indicadores de compromiso recién ingeridos en el grafo.}
+\label{fig:ej-realtime-ioc}
+\end{figure}
+
+Al seleccionar un indicador se abre su ficha en el explorador de grafos. La \cref{fig:ej-ip} corresponde a la IP \texttt{45.61.62.104}: reúne el resumen de reputación (VirusTotal, CrowdSec, AbuseIPDB), el origen geográfico, el vecindario de la entidad en el grafo y todas sus propiedades extendidas \texttt{x\_}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/IPexample}
+\caption[Ficha de una IP en el explorador de grafos]{Detalle de una dirección IP real en el explorador de grafos: reputación, origen geográfico, vecindario y propiedades extendidas.}
+\label{fig:ej-ip}
+\end{figure}
+
+La \cref{fig:ej-campaign} muestra una campaña real (\emph{ClickFix and Fake Update Drive-By Attacks}) con sus indicadores vinculados y las fases de la cadena de ataque (\emph{kill chain}) almacenadas como propiedades.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/CampaignExample}
+\caption[Ficha de una campaña en el explorador de grafos]{Detalle de una campaña real con sus indicadores vinculados y las fases de la cadena de ataque almacenadas en el grafo.}
+\label{fig:ej-campaign}
+\end{figure}
+
+\subsection{MITRE ATT\&CK}
+
+El explorador de MITRE ATT\&CK (\cref{fig:ej-realtime-mitre}) lista las técnicas persistidas en el grafo junto con los actores que las emplean y las familias de malware asociadas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/RealtimeMitre}
+\caption[Explorador de MITRE ATT\&CK]{Explorador del corpus de MITRE ATT\&CK persistido: técnicas, actores que las emplean y familias de malware asociadas.}
+\label{fig:ej-realtime-mitre}
+\end{figure}
+
+La \cref{fig:ej-technique} detalla la técnica \texttt{T1204.002} (\emph{User Execution: Malicious File}) y el conjunto de entidades del grafo que la exhiben.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/TechniqueExample}
+\caption[Ficha de una técnica MITRE ATT\&CK]{Detalle de la técnica \texttt{T1204.002} y el conjunto de malware y grupos del grafo que la exhiben.}
+\label{fig:ej-technique}
+\end{figure}
+
+La \cref{fig:ej-apt} corresponde a un grupo \gls{apt}, con todas las técnicas y el software que el grafo le atribuye.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/APTexample}
+\caption[Ficha de un grupo APT en el explorador de grafos]{Detalle de un grupo \gls{apt} (\emph{intrusion set}) con todas las técnicas y el software atribuidos en el grafo.}
+\label{fig:ej-apt}
+\end{figure}
+
+\subsection{Vulnerabilidades (CVEs y KEVs)}
+
+El explorador de vulnerabilidades (\cref{fig:ej-realtime-kev}) recoge los \glspl{cve} y \glspl{kev} ingeridos, con su gravedad, fecha y descripción.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/RealtimeKEV}
+\caption[Explorador de vulnerabilidades (CVEs/KEVs)]{Explorador de vulnerabilidades: \glspl{cve} y \glspl{kev} ingeridos con su gravedad, fecha y descripción.}
+\label{fig:ej-realtime-kev}
+\end{figure}
+
+La \cref{fig:ej-cve} muestra la ficha de la vulnerabilidad \texttt{CVE-2025-68613} (una ejecución remota de código en n8n), con su descripción completa, su vector de ataque y sus relaciones con técnicas en el grafo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/CVEexample}
+\caption[Ficha de una vulnerabilidad en el explorador de grafos]{Detalle de la vulnerabilidad \texttt{CVE-2025-68613} (ejecución remota de código en n8n): descripción, vector de ataque y relaciones con técnicas.}
+\label{fig:ej-cve}
+\end{figure}
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Integración continua con GitHub Actions}
+\label{sec:github-actions}
+%─────────────────────────────────────────────────────────────────────────────
+
+Se configuró un pipeline de integración continua mediante \textbf{GitHub Actions}. El pipeline se activa automáticamente en cada \textit{push} a la rama \texttt{main} y en cada \textit{pull request} hacia ella, siempre que los cambios afecten al despliegue, a los servicios o a las pruebas. Esto garantiza que cualquier modificación del stack se valide antes de integrarse en la rama principal. La batería concreta de pruebas que ejecuta este pipeline se detalla en el \cref{sec:pruebas-integracion}.
+
+El pipeline se organiza en tres trabajos con dependencias explícitas:
+
+\begin{enumerate}
+ \item \textbf{Validate} (sin Docker). Se prepara el entorno de variables de integración continua y se ejecuta \texttt{docker compose config --quiet}, que valida la sintaxis de la composición Docker sin arrancar ningún contenedor. Si falla, los trabajos siguientes se cancelan.
+
+ \item \textbf{Build}. Requiere que \textit{Validate} haya concluido correctamente. Se construyen en paralelo las imágenes Docker de todos los servicios personalizados mediante \texttt{docker compose build --parallel}. Detecta errores de compilación antes de iniciar el stack completo.
+
+ \item \textbf{Integration} (timeout 15 minutos). Se arranca el stack completo con \texttt{docker compose up -d}, se espera 60 segundos a la inicialización de los servicios y se ejecuta la batería de pruebas con \texttt{pytest}. En caso de fallo, se vuelcan los últimos registros de cada servicio para facilitar el diagnóstico.
+\end{enumerate}
+
+\paragraph{Entorno de ejecución.} Los tres trabajos se ejecutan sobre las máquinas alojadas por GitHub Actions, que ya incluyen Docker preinstalado. El trabajo de integración fija Python~3.12, instala las dependencias de prueba y levanta el stack con una superposición específica de integración continua; tras un margen para la inicialización, \texttt{pytest} ejecuta la batería y, al terminar, se eliminan contenedores y volúmenes para garantizar ejecuciones reproducibles e independientes.
+
+%─────────────────────────────────────────────────────────────────────────────
+\section{Validación funcional: escenarios principales}
+\label{sec:validacion-funcional}
+%─────────────────────────────────────────────────────────────────────────────
+
+Se verificó que la plataforma cubría los cuatro casos de uso definidos en el \cref{sec:casos-uso}. Cada escenario parte de una entrada concreta y valida la cadena completa: análisis → bundle \gls{stix} → persistencia en Neo4j → correlación y visualización.
+
+\subsection{Análisis de dirección IP maliciosa}
+\label{sec:caso-ip}
+
+Este escenario valida el caso de uso de la \cref{subsec:uc-ip}: una dirección IP se analiza con el playbook \texttt{SkyfallCTI\allowbreak ipReputation}, el bundle \gls{stix} resultante se persiste en Neo4j, se calcula el Skyfall Risk Score y se muestran las relaciones preexistentes en el grafo (campañas, actores, técnicas o vulnerabilidades). Las \cref{fig:ui-ip,fig:ui-ip-report,fig:ui-ip-sightings} ilustran las distintas vistas del resultado para la IP \texttt{45.61.62.104}; puede consultarse una demostración en vivo en \url{https://skyfall-landing.carlossolanamelero.workers.dev/demo}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/ip-analysis1}
+\caption[Análisis de una dirección IP en Skyfall-CTI]{Análisis de la IP \texttt{45.61.62.104} en la interfaz: Skyfall Risk Score (100/100), contexto de la amenaza (\gls{tlp}, geolocalización, \gls{asn}) y mapa de origen \emph{red team / blue team}.}
+\label{fig:ui-ip}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/ip-analysis2}
+\caption[Informe de investigación ampliado de una IP]{Informe de investigación ampliado: veredicto operativo, contexto de infraestructura y geográfico, evidencias de amenaza y mapeo a técnicas MITRE ATT\&CK con acciones recomendadas.}
+\label{fig:ui-ip-report}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{img/ip-analysis3}
+\caption[Sightings STIX y mapeo MITRE de una IP]{Línea temporal de \emph{sightings} \gls{stix} por fuente (AbuseIPDB, VirusTotal, CrowdSec), desglose de los motores de VirusTotal y mapeo de los patrones de ataque a técnicas MITRE ATT\&CK.}
+\label{fig:ui-ip-sightings}
+\end{figure}
+
+\subsection{Investigación de dominio y correlación con campaña APT}
+\label{sec:caso-dominio}
+
+Este escenario valida el caso de uso de la \cref{subsec:uc-dominio}: el playbook \texttt{SkyfallCTI\allowbreak urlreputation} analiza el dominio y \texttt{intelowl-client} resuelve y analiza automáticamente las IP asociadas, creando relaciones \texttt{RESOLVES\_TO}, de modo que un dominio nuevo se correlaciona con infraestructura ya documentada sin intervención manual. Las \cref{fig:ui-dominio,fig:ui-dominio-report,fig:ui-dominio-evidencia} muestran las distintas vistas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/analysysDomain1}
+\caption[Analizar un dominio en Skyfall-CTI]{Análisis de un dominio en la interfaz: Skyfall Risk Score, estado de los analizadores, contexto de la amenaza (\gls{tlp}, geolocalización) y mapa de origen \emph{red team / blue team}.}
+\label{fig:ui-dominio}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/AnalysisDomain2}
+\caption[Informe de investigación ampliado de un dominio]{Informe de investigación ampliado de un dominio: veredicto operativo, evidencias de amenaza con la evidencia visual de URLScan, mapeo a técnicas MITRE ATT\&CK y acciones recomendadas.}
+\label{fig:ui-dominio-report}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{img/analysysDomainCaptura}
+\caption[Evidencia visual de URLScan del dominio analizado]{Detalle ampliado de la evidencia visual de URLScan: la captura del sitio servido por el dominio analizado revela una página de \emph{phishing} que suplanta a una entidad bancaria.}
+\label{fig:ui-dominio-evidencia}
+\end{figure}
+
+\subsection{Análisis de hash de malware}
+\label{sec:caso-hash}
+
+Este escenario valida el caso de uso de la \cref{subsec:uc-hash}: un hash \gls{sha}-256 se analiza con el playbook \texttt{SkyfallCTI\allowbreak HashReputation} y el resultado, persistido como objetos \texttt{file}, \texttt{malware} y \texttt{sighting}, permite navegar desde el hash hasta la familia de malware, sus técnicas y los grupos que la utilizaron (\cref{fig:ui-hash}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/hash}
+\caption[Análisis de un hash de malware en Skyfall-CTI]{Análisis de un hash de malware en la interfaz: metadatos del fichero, inteligencia agregada de ocho fuentes (Triage, VxCube, Intezer, FileScan-IO, ReversingLabs, etc.) y coincidencias de reglas YARA.}
+\label{fig:ui-hash}
+\end{figure}
+
+\subsection{Consulta en lenguaje natural mediante MCP}
+\label{sec:caso-mcp}
+
+Este escenario valida el caso de uso de la \cref{subsec:uc-consulta}: el analista formula preguntas en lenguaje natural desde la ruta \texttt{/chat} de la interfaz, que se apoya en la capa \gls{mcp} (\cref{subsec:mcp-bridges}) para interrogar el grafo y devolver respuestas contextualizadas, sin necesidad de conocer la sintaxis de consulta subyacente.
+
+A continuación se documenta una sesión completa de consulta en lenguaje natural. El analista formula una única consulta compleja sobre un escenario de ataque a infraestructura crítica \gls{ics}, y el modelo devuelve toda la respuesta en un solo \emph{prompt}. Por claridad, esa respuesta se ha separado aquí en varias capturas, cada una correspondiente a una parte del resultado.
+
+\medskip
+\noindent\textbf{Prompt del analista.}
+El analista describe un incidente en una planta de distribución eléctrica española (Cobesa Red, Córdoba), aporta dos indicadores, la dirección IP \texttt{194.165.16.11} y el hash MD5 \texttt{44d88612fea8a8f36de82e1278abb02f}, y solicita al modelo que identifique grupos \gls{apt} vinculados al sector energético, mapee las \glspl{ttp} de MITRE ATT\&CK, correlacione los indicadores con el grafo, proponga mitigaciones y genere un plan de parcheo priorizado con ventana de mantenimiento limitada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat}
+\caption[Consulta MCP: prompt complejo sobre ataque ICS a infraestructura eléctrica]{El analista formula en lenguaje natural una consulta compleja sobre un incidente \gls{ics} con dos indicadores concretos (IP y hash MD5), solicitando correlación con el grafo, \glspl{ttp} de MITRE ATT\&CK, mitigaciones y plan de parcheo.}
+\label{fig:ui-chat}
+\end{figure}
+
+\medskip
+\noindent\textbf{Correlación de indicadores con el grafo.}
+El modelo genera automáticamente tres consultas Cypher de sólo lectura: busca la IP como nodo \texttt{Indicator} junto a sus \texttt{Report} asociados, localiza el hash MD5 y su nombre de malware inferido, y recupera grupos \gls{apt} (\texttt{ThreatActor}) que atacan al sector energético o \gls{ics} mediante una expresión regular sobre las propiedades del grafo. Ninguna sentencia modifica la base de datos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/ResultadoChat1}
+\caption[Consulta MCP: consultas Cypher de correlación generadas automáticamente]{El modelo produce tres consultas Cypher de sólo lectura para correlacionar los dos indicadores aportados y para recuperar grupos \gls{apt} con actividad documentada en el sector energético.}
+\label{fig:chat-cypher}
+\end{figure}
+
+\medskip
+\noindent\textbf{TTPs de MITRE ATT\&CK identificados.}
+La respuesta presenta una tabla con las técnicas MITRE más relevantes para el escenario: acceso inicial mediante \emph{spear-phishing}, ejecución remota en entornos \gls{ics}, escalada de privilegios vía OPC-UA, movimiento lateral por \gls{smb} y manipulación de procesos industriales. Para cada técnica se incluyen el identificador ATT\&CK, la descripción y su relevancia específica en entornos de control industrial.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat3}
+\caption[Consulta MCP: TTPs MITRE ATT\&CK identificados en el escenario ICS]{Tabla de técnicas MITRE ATT\&CK identificadas para el escenario \gls{ics}, con identificador, descripción y relevancia en entornos industriales.}
+\label{fig:chat-mitre}
+\end{figure}
+
+\medskip
+\noindent\textbf{Grupos APT y malware relevantes para el sector energético.}
+El modelo consulta el grafo y devuelve los grupos de intrusión con historial documentado de ataques a infraestructura eléctrica: Sandworm~Team, \gls{apt}44, Lazarus~Group y otros. Para cada actor se detallan el sector objetivo, el malware asociado (Industroyer, Triton/TRISIS) y las regiones de actuación preferente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat4}
+\caption[Consulta MCP: grupos APT y malware para el sector energético]{Grupos \gls{apt} y familias de malware recuperados del grafo Neo4j con historial documentado de ataques a infraestructura energética e \gls{ics}.}
+\label{fig:chat-apt}
+\end{figure}
+
+\medskip
+\noindent\textbf{Correlación de malware e IOCs.}
+Los indicadores aportados se cruzan con el conocimiento preexistente del grafo: el hash MD5 se correlaciona con muestras de la familia Industroyer/CrashOverride y con el \gls{apt} que la utiliza; la IP se contrasta con los rangos de infraestructura conocidos de los actores identificados. Se presentan también los IOCs secundarios asociados a la misma campaña según los pulsos OTX almacenados.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat5}
+\caption[Consulta MCP: correlación de malware e IOCs con el grafo]{Correlación de los indicadores aportados con familias de malware, campañas y actores presentes en el grafo; se incluyen IOCs secundarios de la misma campaña procedentes de pulsos OTX.}
+\label{fig:chat-malware}
+\end{figure}
+
+\medskip
+\noindent\textbf{Mitigaciones recomendadas por TTP.}
+Para cada técnica ATT\&CK identificada el modelo recupera del grafo las mitigaciones asociadas (\texttt{course-of-action} de MITRE) y las presenta en una tabla con el identificador de mitigación, la contramedida recomendada, la prioridad de implantación y las implicaciones específicas en entornos \gls{ics} donde determinadas medidas requieren coordinación con ingeniería de planta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat6}
+\caption[Consulta MCP: mitigaciones MITRE recomendadas por TTP]{Tabla de mitigaciones ATT\&CK recuperadas del grafo para cada \gls{ttp} identificado, con prioridad de implantación y consideraciones específicas para entornos industriales.}
+\label{fig:chat-mitigations}
+\end{figure}
+
+\medskip
+\noindent\textbf{Priorización de parcheo.}
+El modelo cruza las técnicas y actores identificados con el catálogo \gls{cisa} \gls{kev} almacenado en el grafo y genera una tabla de vulnerabilidades que afectan a los activos del escenario (PLCs Siemens, servidores Windows, configuraciones OPC-UA, componentes Schneider Electric), indicando el identificador \gls{cve}/\gls{kev}, el sistema afectado y la prioridad de parcheo en función de la explotación activa confirmada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat7}
+\caption[Consulta MCP: priorización de parcheo sobre CVEs/KEVs activos]{Tabla de parcheo priorizado cruzando los activos del escenario con el catálogo \gls{cisa} \gls{kev} almacenado en Neo4j; se identifican los \glspl{cve} de explotación activa en los sistemas descritos.}
+\label{fig:chat-patching}
+\end{figure}
+
+\medskip
+\noindent\textbf{Orden de parcheo recomendado y nota NIS2.}
+El modelo sintetiza los resultados anteriores en un plan de cinco pasos ordenados por criticidad y factibilidad operativa dentro de la ventana de mantenimiento: (1)~cortafuegos perimetral \gls{ics}, (2)~rotación inmediata de credenciales OPC-UA, (3)~parches Windows Server (SMB y autenticación), (4)~firmware de PLCs Siemens (con coordinación de ingeniería) y (5)~sistemas Schneider Electric. La respuesta concluye con una nota de cumplimiento normativo: bajo la directiva NIS2~\cite{nis2}, los incidentes en operadores de energía deben notificarse al CNCS en España en un plazo máximo de 24~horas desde la detección.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/promptChat8}
+\caption[Consulta MCP: orden de parcheo y nota de cumplimiento NIS2]{Plan de parcheo en cinco pasos ordenados por criticidad operativa y nota de obligación de notificación a la autoridad nacional en 24~horas conforme a la directiva NIS2.}
+\label{fig:chat-plan}
+\end{figure}
+
+\subsection{Publicación en OpenCTI corporativo}
+\label{sec:caso-opencti}
+
+Este escenario valida el requisito RF10. Se activó \texttt{OPENCTI\_PUSH\_ENABLED} y se analizó la dirección IP \texttt{104.21.14.57}. El bundle \gls{stix}~2.1 resultante se publicó automáticamente en la instancia OpenCTI corporativa. Las \cref{fig:opencti-indicator,fig:opencti-resolves} muestran el resultado en su interfaz.
+
+La \cref{fig:opencti-indicator} recoge el indicador publicado. El patrón \texttt{[ipv4-addr:value = '104.21.14.57']} aparece marcado con \gls{tlp}:CLEAR y atribuido al autor SKYFALL-CTI. La descripción, generada de forma automática, indica que la IP fue enriquecida mediante siete analizadores (FireHol\_IPList, ThreatFox, UrlScan\_Search, URLhaus, VirusTotal, Crowdsec y AbuseIPDB), y cada uno figura como una etiqueta \texttt{analyzer:<nombre>} independiente. El indicador conserva su identificador \gls{stix} estándar, lo que garantiza la deduplicación en reingestas posteriores.
+
+La \cref{fig:opencti-resolves} muestra la relación \texttt{RESOLVES\_TO} entre el dominio \texttt{lxxinjiayi.com} y la misma IP, creada automáticamente por «Skyfall Intel0wl» a partir de la resolución DNS. Junto a ella, OpenCTI registra el informe contenedor «IP Analysis Report: 104.21.14.57» y la entrada de historial correspondiente. Se confirma así que la correlación dominio~$\rightarrow$~IP descrita en la \cref{sec:caso-dominio} se propaga íntegra a la plataforma corporativa.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/opencti-indicator-ip}
+\caption[Indicador de una IP publicado en OpenCTI]{Indicador \texttt{ipv4-addr} publicado en OpenCTI tras analizar la IP \texttt{104.21.14.57}: marcado \gls{tlp}:CLEAR, autoría SKYFALL-CTI, descripción automática y una etiqueta por analizador ejecutado.}
+\label{fig:opencti-indicator}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/opencti-resolves-to}
+\caption[Relación RESOLVES\_TO publicada en OpenCTI]{Relación \texttt{RESOLVES\_TO} entre el dominio \texttt{lxxinjiayi.com} y la IP \texttt{104.21.14.57}, creada automáticamente a partir de la resolución DNS, con su informe contenedor asociado.}
+\label{fig:opencti-resolves}
+\end{figure}
+
+\subsection{Verificación de STIX Forge}
+\label{sec:caso-forge}
+
+Este escenario valida el requisito RF12. El analista accedió a la ruta \texttt{/build} con un token ForgeAuth activo y construyó de forma visual un bundle \gls{stix}~2.1 compuesto por nueve objetos (\texttt{indicator}, \texttt{malware}, \texttt{infrastructure}, \texttt{campaign}, \texttt{threat-actor}, \texttt{technique}, \texttt{identity}, \texttt{tool} y \texttt{location}) y diez relaciones (\texttt{uses}, \texttt{indicates}, \texttt{targets}, \texttt{related-to} y \texttt{located-at}), sin necesidad de editar JSON directamente.
+
+La \cref{fig:forge-example} muestra el estado del constructor en el momento de la validación: el panel izquierdo recoge los dieciséis tipos de objetos disponibles (Indicator, Malware, Threat Actor, Intrusion Set, Campaign, Vulnerability, Technique, Tool, Infrastructure, Identity, Report, Sighting, Software, Certificate e IPv4 Address) y la zona central renderiza el grafo visual del bundle con sus relaciones etiquetadas. Los botones \textsc{validate} y \textsc{build} de la barra superior permiten verificar el bundle antes de enviarlo y lanzar la ingesta, respectivamente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/forgeExample}
+\caption[Verificación de STIX Forge: bundle visual con 9 objetos y 10 relaciones]{STIX Forge en el momento de la validación: bundle con 9 entidades \gls{stix}~2.1 y 10 relaciones construido visualmente. El constructor muestra en tiempo real el grafo del bundle sin requerir edición manual del JSON.}
+\label{fig:forge-example}
+\end{figure}
+
+Tras pulsar \textsc{build}, \texttt{skyfall-api} ejecutó el \texttt{MERGE} síncrono de cada objeto en Neo4j y arrancó el motor de correlación. Las 18 fases de inferencia (INGESTION, INDICATOR\_ANALYSIS, MALWARE\_ANALYSIS, INFRASTRUCTURE\_ANALYSIS, CAMPAIGN\_ANALYSIS, THREAT\_ACTOR\_ANALYSIS, TECHNIQUE\_ANALYSIS, VULNERABILITY\_ANALYSIS, TOOL\_ANALYSIS, REPORT\_ANALYSIS, IDENTITY\_ANALYSIS, LOCATION\_ANALYSIS, SIGHTING\_ANALYSIS, COURSE\_OF\_ACTION\_ANALYSIS, NOTE\_ANALYSIS, RELATIONSHIP\_INFERENCE, CORRELATION y GRAPH\_EVENTS) se notificaron progresivamente al analista mediante SSE, incluyendo las correlaciones detectadas con el conocimiento preexistente del grafo. Se verificó así que la ruta manual de ingesta cubre escenarios donde la inteligencia no procede de una fuente automatizada, sino de hallazgos propios de una investigación.
+
+\clearpage
+
+%─────────────────────────────────────────────────────────────────────────────
+\chapter{Conclusiones y trabajo futuro}
+\label{chap:conclusiones}
+%═════════════════════════════════════════════════════════════════════════════
+
+Se ha construido un repositorio de inteligencia de amenazas autoalojado que cubre el ciclo completo de la ciberinteligencia (ingesta, enriquecimiento, normalización, persistencia, correlación, consulta y visualización) empleando exclusivamente software libre, con lo que se han cumplido todos los objetivos planteados. La combinación de Apache Kafka, Neo4j, \gls{stix}~2.1, IntelOwl y Docker Compose se ha mostrado como una base sólida y modular. Se ha demostrado que la correlación en grafo convierte indicadores aislados en conocimiento persistente, reutilizable y vinculado a vulnerabilidades, actores, técnicas y evidencias previas. Las aportaciones propias más relevantes son la arquitectura distribuida de extremo a extremo, el cliente asíncrono de IntelOwl, el consumidor universal de bundles \gls{stix} hacia Neo4j, el cálculo del Skyfall Risk Score, la publicación de resultados en OpenCTI y la consulta agéntica del grafo mediante \gls{mcp}. Las principales limitaciones se derivan de la dependencia de las cuotas y la disponibilidad de las fuentes externas, del arranque en frío de IntelOwl y de la necesidad de calibrar la puntuación de riesgo con casos reales antes de su uso en producción.
+
+Como trabajo futuro se plantea ampliar la evaluación experimental con conjuntos de datos etiquetados y métricas reproducibles, reforzar el pipeline de ingesta con validación automática de feeds, detección de duplicados semánticos, expiración de indicadores obsoletos y soporte \gls{taxii}, endurecer la seguridad y la observabilidad de la plataforma mediante autenticación centralizada, roles, auditoría de consultas y paneles de salud, y profundizar en la integración con \glspl{llm} locales a través del \gls{mcp}, priorizando la trazabilidad de cada respuesta hasta los nodos, las relaciones y las fuentes concretas del grafo.
+
+\clearpage
+\printbibliography[heading=bibintoc,title={Referencias}]
+
+\clearpage\printglossary[type=\acronymtype,title=Lista de acrónimos]
+
+%─────────────────────────────────────────────────────────────────────────────
+% GLOSARIO DE TÉRMINOS
+%─────────────────────────────────────────────────────────────────────────────
+\clearpage
+\chapter*{Glosario de términos}
+\addcontentsline{toc}{chapter}{Glosario de términos}
+
+\begin{longtable}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+\textbf{Término} & \textbf{Definición} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Término} & \textbf{Definición} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Amenaza persistente avanzada (APT) & Actor de amenaza con recursos, motivación y capacidad para desarrollar campañas de ataque prolongadas y dirigidas contra objetivos específicos. Generalmente patrocinado por estados-nación u organizaciones con financiación significativa. \\[3pt]
+Apache Kafka & Plataforma de mensajería distribuida que actúa como bus asíncrono entre productores y consumidores. En Skyfall-CTI se despliega en modo KRaft y constituye la columna vertebral de comunicación entre microservicios. \\[3pt]
+API (Application Programming Interface) & Interfaz que expone un conjunto de operaciones para que un programa interactúe con un servicio. La \texttt{skyfall-api} es la API REST central de la plataforma. \\[3pt]
+ASGI (Asynchronous Server Gateway Interface) & Especificación de interfaz entre servidores web y aplicaciones Python asíncronas. La emplea Daphne para servir la interfaz de IntelOwl sobre HTTP y WebSocket. \\[3pt]
+Bundle STIX & Contenedor del estándar STIX~2.1 que agrupa objetos de dominio y de relación en un único mensaje JSON. Se emplea como unidad atómica de intercambio entre los servicios de Skyfall-CTI. \\[3pt]
+Celery & Cola de tareas distribuida para Python. IntelOwl la utiliza para ejecutar sus analizadores de forma concurrente mediante \textit{workers}. \\[3pt]
+Ciberinteligencia (CTI) & Conocimiento basado en evidencias sobre amenazas o actores adversarios, obtenido mediante análisis de datos técnicos y contextuales, que permite tomar decisiones de seguridad informadas. \\[3pt]
+Contenedor & Unidad de software empaquetada con todas sus dependencias que se ejecuta de forma aislada del sistema anfitrión. Se gestiona mediante Docker y se orquesta con Docker Compose. \\[3pt]
+CORS (Cross-Origin Resource Sharing) & Mecanismo HTTP que autoriza a una página web a solicitar recursos servidos desde un origen distinto al suyo. \\[3pt]
+Crawler & Servicio que recorre automáticamente una fuente externa (canales de Telegram, repositorios de GitHub o feeds OSINT) para extraer indicadores de compromiso. \\[3pt]
+Cypher & Lenguaje declarativo de consulta de grafos propio de Neo4j. Permite expresar patrones de nodos y relaciones de forma intuitiva. \\[3pt]
+DNS (Domain Name System) & Sistema jerárquico que traduce nombres de dominio en direcciones IP. Su resolución permite vincular un dominio con la infraestructura que lo aloja. \\[3pt]
+Docker Compose & Herramienta que define y orquesta un conjunto de contenedores y volúmenes mediante un único fichero YAML declarativo. Automatiza el despliegue completo de Skyfall-CTI. \\[3pt]
+Embedding & Representación vectorial densa de un texto en un espacio de alta dimensión, generada por un modelo de lenguaje. Dos textos semánticamente próximos producen vectores con alta similitud coseno. \\[3pt]
+EPSS (Exploit Prediction Scoring System) & Métrica que estima la probabilidad de que una vulnerabilidad concreta sea explotada en un plazo determinado. \\[3pt]
+Feed de amenazas & Canal estructurado de datos que publica indicadores de compromiso de forma periódica. Ejemplos: listas de IPs maliciosas de Emerging Threats o \textit{pulses} de OTX AlienVault. \\[3pt]
+Grafo de conocimiento & Base de datos que representa entidades como nodos y sus relaciones como aristas dirigidas con propiedades. Permite expresar y consultar conexiones complejas de forma nativa mediante Cypher. \\[3pt]
+Hash criptográfico & Huella digital de longitud fija calculada a partir del contenido de un fichero (MD5, SHA-1 o SHA-256). Identifica de forma unívoca una muestra de malware con independencia de su nombre. \\[3pt]
+HNSW (Hierarchical Navigable Small World) & Algoritmo de búsqueda aproximada de vecinos más próximos organizado en capas jerárquicas de grafos de proximidad. Subyace a los índices vectoriales de Neo4j. \\[3pt]
+HTTP / HTTPS & Protocolo de transferencia de hipertexto sobre el que se comunican los servicios web, y su variante cifrada mediante TLS. \\[3pt]
+Indicador de compromiso (IOC) & Artefacto observable (dirección IP, nombre de dominio, URL, hash criptográfico o correo electrónico) que evidencia una posible intrusión o actividad maliciosa en un sistema o red. \\[3pt]
+Ingesta & Proceso de incorporación de datos de inteligencia al grafo de conocimiento, normalizados en formato STIX~2.1 mediante sentencias \texttt{MERGE} idempotentes en Neo4j. \\[3pt]
+Intrusion set & Agrupación de comportamientos, recursos y técnicas que se atribuye a una misma operación o actor adversario a lo largo del tiempo; tipo del estándar STIX~2.1 (\texttt{intrusion-set}). En Skyfall-CTI reúne los grupos \gls{apt} y sus alias o denominaciones alternativas. \\[3pt]
+IntelOwl & Plataforma de código abierto que agrega más de 300 analizadores de \textit{threat intelligence} bajo una API común. Es el motor de enriquecimiento de observables de Skyfall-CTI. \\[3pt]
+IP (Internet Protocol) & Dirección numérica que identifica de forma única un equipo dentro de una red. Constituye uno de los observables fundamentales de la ciberinteligencia. \\[3pt]
+JSON (JavaScript Object Notation) & Formato ligero de intercambio de datos en texto plano. Es la serialización empleada por los bundles STIX y por las APIs REST de la plataforma. \\[3pt]
+KRaft & Modo de consenso interno de Apache Kafka que gestiona los metadatos del clúster sin depender de ZooKeeper. \\[3pt]
+Microservicio & Componente independiente y desplegable por separado que cumple una única responsabilidad y se comunica con el resto a través de la red. \\[3pt]
+MISP (Malware Information Sharing Platform) & Plataforma abierta orientada al intercambio colaborativo de indicadores de compromiso entre organizaciones. \\[3pt]
+Modelo de lenguaje (LLM) & Red neuronal entrenada sobre grandes volúmenes de texto para comprender y generar lenguaje natural. En Skyfall-CTI se emplea para consultar el grafo a través de MCP. \\[3pt]
+Model Context Protocol (MCP) & Protocolo abierto que conecta modelos de lenguaje con herramientas y fuentes de datos externas mediante un conjunto estandarizado de operaciones. \\[3pt]
+n8n & Motor de orquestación de flujos de trabajo que planifica y encadena las tareas de ingesta periódica de la plataforma. \\[3pt]
+Neo4j & Sistema de gestión de bases de datos orientado a grafos. Almacena el grafo de conocimiento central de Skyfall-CTI modelado según STIX~2.1. \\[3pt]
+Nginx & Servidor web de alto rendimiento que actúa como proxy inverso, sirviendo la interfaz y enrutando las peticiones hacia los servicios internos. \\[3pt]
+Observable & Elemento técnico observable en un sistema o red que puede ser analizado para determinar su naturaleza maliciosa o benigna: dirección IP, dominio, hash, URL o correo electrónico. \\[3pt]
+OpenCTI & Plataforma de código abierto para la gestión de conocimiento de ciberinteligencia basada en STIX~2.1, desarrollada por Filigran. \\[3pt]
+OSINT (Open Source Intelligence) & Inteligencia obtenida a partir de fuentes de información de acceso público, sin recurrir a medios encubiertos. \\[3pt]
+Playbook & En IntelOwl, conjunto predefinido de analizadores ejecutados en paralelo sobre un observable concreto. en Skyfall-CTI se definen tres playbooks propios: \texttt{SkyfallCTI\allowbreak ipReputation}, \texttt{SkyfallCTI\allowbreak urlreputation} y \texttt{SkyfallCTI\allowbreak HashReputation}. \\[3pt]
+Proxy inverso & Servidor intermediario que recibe las peticiones externas y las reenvía al servicio interno adecuado, ocultando la topología de la red. Lo desempeña Nginx. \\[3pt]
+Puntuación de riesgo & Métrica compuesta en el rango [0–100] calculada por Skyfall-CTI que pondera señales de reputación de múltiples fuentes para caracterizar la peligrosidad de un observable. \\[3pt]
+RAG (Retrieval-Augmented Generation) & Técnica que enriquece las respuestas de un modelo de lenguaje recuperando previamente fragmentos relevantes de una base de conocimiento. \\[3pt]
+Redis & Almacén de datos en memoria empleado como caché de respuestas y como \textit{broker} de mensajería interna de IntelOwl y KevinAPI. \\[3pt]
+REST (Representational State Transfer) & Estilo de arquitectura para el diseño de servicios web sobre HTTP basado en recursos y operaciones sin estado. \\[3pt]
+SIEM (Security Information and Event Management) & Sistema que centraliza, normaliza y correlaciona los eventos de seguridad de una organización. \\[3pt]
+SOAR (Security Orchestration, Automation and Response) & Conjunto de tecnologías que automatizan y orquestan la respuesta ante incidentes de seguridad. \\[3pt]
+SSE (Server-Sent Events) & Mecanismo HTTP que permite a un servidor enviar un flujo continuo de eventos al cliente sobre una única conexión unidireccional. \\[3pt]
+SSH (Secure Shell) & Protocolo de acceso remoto cifrado a sistemas. Se emplea en la administración y el despliegue de la infraestructura. \\[3pt]
+STIX (Structured Threat Information Expression) & Estándar OASIS para la representación estructurada de inteligencia de amenazas. Constituye el modelo de datos común de Skyfall-CTI. \\[3pt]
+Tácticas, Técnicas y Procedimientos (TTP) & Descripción estructurada del comportamiento de un actor adversario: qué objetivos persigue (táctica), cómo los consigue (técnica) y con qué herramientas o métodos concretos (procedimiento). Formalizados en MITRE ATT\&CK. \\[3pt]
+TAXII (Trusted Automated eXchange of Indicator Information) & Protocolo OASIS de transporte para el intercambio automatizado de colecciones STIX entre plataformas CTI. \\[3pt]
+TLP (Traffic Light Protocol) & Esquema de etiquetado (CLEAR, GREEN, AMBER, RED) que regula el grado de diseminación permitido de una pieza de información. \\[3pt]
+TLS (Transport Layer Security) & Protocolo criptográfico que cifra y autentica las comunicaciones de red. Es la base de HTTPS. \\[3pt]
+URL (Uniform Resource Locator) & Cadena que identifica y localiza un recurso en la web. Constituye un observable analizable de la plataforma. \\[3pt]
+Vectorización & Proceso de generación de embeddings para los nodos del grafo de conocimiento, que permite realizar búsquedas semánticas mediante los índices vectoriales HNSW de Neo4j. \\[3pt]
+Webhook & Llamada HTTP que un servicio emite automáticamente hacia otro cuando se produce un evento, habilitando integraciones reactivas. \\[3pt]
+XSIAM (Extended Security Intelligence and Automation Management) & Plataforma comercial de detección y respuesta extendida de Palo Alto Networks empleada por la organización de acogida. \\
+\bottomrule
+\end{longtable}
+
+%═════════════════════════════════════════════════════════════════════════════
+% ANEXOS
+%═════════════════════════════════════════════════════════════════════════════
+\begin{appendices}
+
+%─────────────────────────────────────────────────────────────────────────────
+\chapter{Planificación y dedicación}
+\label{chap:planificacion}
+%─────────────────────────────────────────────────────────────────────────────
+
+\section{Resumen de horas}
+
+La \cref{tab:dedicacion} recoge la dedicación estimada por fase del proyecto. El trabajo se desarrolló entre febrero y junio de 2026 a un ritmo aproximado de 20~horas semanales. Las fases de desarrollo transcurrieron en paralelo, tal y como refleja el diagrama de Gantt de la \cref{fig:gantt}, por lo que la suma de horas no equivale a una secuencia lineal sino a una distribución de esfuerzo concurrente entre actividades.
+
+\begin{table}[H]
+\centering
+\caption{Dedicación estimada por fase del proyecto Skyfall-CTI}
+\label{tab:dedicacion}
+\small
+\begin{tabular}{p{0.52\textwidth}p{0.24\textwidth}r}
+\toprule
+\textbf{Fase} & \textbf{Período} & \textbf{Horas} \\
+\midrule
+Investigación y estado del arte (\gls{misp}, OpenCTI, \gls{stix}~2.1)  & Feb.~2026     & 30 \\
+Diseño de arquitectura e infraestructura Docker       & Feb.~– Mar.~2026  & 25 \\
+Desarrollo: ingesta y normalización \gls{stix}           & Feb.~– Mar.~2026  & 45 \\
+Desarrollo: enriquecimiento OSINT con IntelOwl        & Feb.~– Abr.~2026  & 45 \\
+Desarrollo: grafo de conocimiento Neo4j           & Mar.~– Abr.~2026  & 40 \\
+Desarrollo: API REST, servidor MCP y lógica de acceso    & Abr.~– May.~2026  & 40 \\
+Desarrollo: soporte RAG e integración LLM local       & May.~2026     & 20 \\
+Desarrollo: interfaz web (Next.js, globo~3D, grafo, dashboards) & Abr.~– Jun.~2026 & 55 \\
+Integración y pruebas funcionales end-to-end         & Jun.~2026     & 25 \\
+Redacción de memoria y documentación técnica         & May.~– Jun.~2026  & 40 \\
+\midrule
+\textbf{Total} & \textbf{Feb.~– Jun.~2026} & \textbf{365} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Diagrama de planificación}
+
+La \cref{fig:gantt} muestra el diagrama de Gantt con la distribución temporal de las fases a lo largo del proyecto. Las barras de colores reflejan la naturaleza paralela del desarrollo: mientras se implementaba el backend de ingesta y enriquecimiento (febrero–abril) se avanzó en paralelo en el diseño del modelo de datos y la arquitectura de despliegue, y a partir de abril comenzó la fase de interfaz web de forma concurrente con la finalización del backend.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{img/gantt}
+\caption{Diagrama de Gantt del proyecto Skyfall-CTI (febrero – junio de 2026).}
+\label{fig:gantt}
+\end{figure}
+
+%─────────────────────────────────────────────────────────────────────────────
+\chapter{Material complementario}
+\label{anexo:material}
+
+\section{Los tres tipos de datos de un grafo CTI}
+\label{subsec:tres-tipos-datos}
+
+El conocimiento que sostiene un grafo de inteligencia de amenazas no es homogéneo. Conviene distinguir tres tipos de datos según su naturaleza, su ritmo de actualización y su papel analítico \cite{mitre-attack,cisa-kev,oasis-stix21}.
+
+El primer tipo es el \textbf{conocimiento estructurado de adversarios}, materializado por marcos de referencia como MITRE ATT\&CK \cite{mitre-attack}. Es un corpus relativamente estable que describe el comportamiento de los atacantes: tácticas, técnicas, procedimientos, software malicioso, herramientas, campañas y grupos adversarios. Constituye la columna vertebral semántica del grafo, ya que aporta los nodos de alto nivel sobre los que se anclan el resto de evidencias. Las campañas, en particular, agrupan operaciones coordinadas en el tiempo y permiten atribuir un conjunto de indicadores a un mismo esfuerzo ofensivo.
+
+El segundo tipo son los \textbf{indicadores de compromiso} (\glspl{ioc}): direcciones IP, dominios, URL y hashes con un valor técnico inmediato pero efímero \cite{cisa-kev}. Cambian con rapidez y se renuevan de forma continua, por lo que requieren una ingesta frecuente y automatizada a partir de feeds \gls{osint} y de la recolección sobre fuentes web públicas.
+
+El tercer tipo son las \textbf{vulnerabilidades explotadas} (\glspl{kev}), que conectan el plano técnico con el plano del riesgo \cite{cisa-kev}. No basta con saber que una vulnerabilidad existe; importa saber si se explota de forma activa. Catálogos como el \gls{cisa} \gls{kev}, combinados con la puntuación \gls{cvss} de la \gls{nvd}, permiten priorizar las amenazas reales frente a las meramente potenciales.
+
+La fortaleza analítica del grafo emerge precisamente de cruzar estos tres tipos: un \gls{ioc} reciente cobra sentido cuando se vincula con la técnica que materializa, con la vulnerabilidad que explota, con la campaña en la que se observa y con el grupo adversario que la lleva a cabo.
+
+\section{Justificación tecnológica: tecnologías de apoyo}
+
+Además de las tres tecnologías centrales (persistencia, mensajería y enriquecimiento), justificadas en el cuerpo de la memoria, la plataforma emplea las siguientes tecnologías de apoyo.
+
+\paragraph{Backend: Python y FastAPI.}
+
+El lenguaje Python fue la opción natural para el backend por tres razones: es el lenguaje estándar en ciberseguridad y ciencia de datos, dispone de las mejores bibliotecas para interactuar con IntelOwl (\texttt{pyintelowl}), Neo4j (\texttt{neo4j} driver oficial) y el estándar \gls{stix} (\texttt{stix2}); y ya se tenía experiencia previa con él.
+
+\textbf{FastAPI}~\cite{fastapi} fue elegido como framework de API por encima de Flask o Django. Su generación automática de documentación interactiva (Swagger/OpenAPI) facilita el diseño y la prueba de la \gls{api}. La validación de modelos de datos mediante Pydantic reduce errores de tipo en los contratos entre servicios.
+
+\paragraph{Orquestación de flujos: n8n.}
+
+n8n~\cite{n8n} se emplea como motor de orquestación de flujos de trabajo. Actúa como punto de partida de procesos programados o bajo demanda, encadenando pasos de transformación o enrutamiento. Su integración nativa con webhooks \gls{http} y Kafka permite disparar los crawlers de ingesta periódica sin código adicional de planificación.
+
+\paragraph{Frontend: Next.js y React.}
+
+\textbf{Next.js}~\cite{nextjs} es el framework React de referencia para aplicaciones web modernas. La arquitectura de componentes de React permite aislar la lógica de cada visualización en unidades independientes, reutilizables y verificables. El sistema de diseño se construyó sobre \textbf{shadcn/ui}~\cite{shadcn-ui}, una colección de componentes accesibles y composables sobre Radix UI y Tailwind \gls{css}.
+
+Para la visualización se adoptaron \textbf{react-force-graph}~\cite{react-force-graph}, para el grafo de fuerza dirigida en 3D, y \textbf{react-globe.gl}~\cite{react-globe-gl}, para la proyección geoespacial de IOCs. Las animaciones de interfaz se implementan con \textbf{GSAP}~\cite{gsap}. Recharts y Nivo se descartaron porque el valor diferencial reside en las visualizaciones de grafo y geoespaciales, no en gráficos estadísticos convencionales.
+
+\paragraph{Contenedorización: Docker Compose y Nginx.}
+
+\textbf{Docker Compose}~\cite{docker-compose} orquesta el conjunto de servicios del sistema. La contenedorización garantiza reproducibilidad, aislamiento y portabilidad. \textbf{Nginx}~\cite{nginx} actúa como punto de entrada único: reenvía las peticiones con prefijo \texttt{/api/} hacia \texttt{skyfall-api:8000} y el resto hacia \texttt{skyfall-ui:3000}. Este diseño elimina los problemas de CORS y permite añadir terminación TLS, rate limiting y caché sin modificar los servicios internos.
+
+\paragraph{Estándar de representación: STIX 2.1.}
+
+\textbf{STIX 2.1}~\cite{oasis-stix21} es el estándar \gls{oasis} para la descripción estructurada de inteligencia de amenazas. Su adopción como formato canónico de intercambio interno garantiza que todos los datos del sistema sean interoperables con cualquier otra plataforma CTI que hable \gls{stix}/\gls{taxii}. Cada objeto \gls{stix} se mapea directamente a un nodo Neo4j con sus propiedades, y cada relación \gls{stix} (SRO) se mapea a una arista con el tipo de relación como etiqueta.
+
+\paragraph{Búsqueda semántica: LM Studio y \gls{rag} sobre Neo4j.}
+\label{subsec:rag-tecnologia}
+
+La plataforma incorpora capacidades de búsqueda semántica mediante el paradigma \gls{rag}~\cite{lewis-rag-2020}. Este paradigma combina la representación vectorial de textos con la recuperación por similitud semántica, permitiendo consultar un corpus de conocimiento en lenguaje natural. En Skyfall-CTI se aplica sobre el grafo CTI: la consulta del analista se transforma en un vector y se compara contra los embeddings de los nodos del grafo, recuperando entidades conceptualmente próximas aunque no coincidan léxicamente con la consulta.
+
+Para la inferencia local se adoptó \textbf{LM Studio}~\cite{lm-studio}, un servidor de inferencia que expone una \gls{api} compatible con el estándar OpenAI. Ejecuta los modelos directamente sobre el hardware del analista, sin dependencias de servicios externos de pago ni transmisión de datos a terceros. Esta característica resulta relevante en entornos CTI, donde los observables, indicadores de compromiso y vulnerabilidades que circulan por la plataforma tienen carácter sensible y no deben salir del entorno controlado del analista.
+
+Como alternativa corporativa a esa inferencia local, la plataforma se integra con \textbf{Bifrost}~\cite{bifrost}, una pasarela (\emph{gateway}) de \glspl{llm} de código abierto desarrollada por Maxim AI. Bifrost expone una \gls{api} compatible con OpenAI sobre múltiples proveedores y modelos autoalojados, con autenticación, enrutamiento y balanceo centralizados. En un despliegue corporativo, da acceso a modelos de mayor tamaño servidos dentro de la propia infraestructura de la empresa, manteniendo el mismo contrato de \gls{api} que LM Studio y permitiendo así alternar ambas vías sin cambios en el código.
+
+En el entorno local de desarrollo, el modelo de embeddings seleccionado fue \textbf{Qwen3-Embedding-4B}~\cite{qwen3-embedding}, desarrollado por Alibaba Cloud. Genera vectores de 2\,560 dimensiones con rendimiento competitivo en tareas de recuperación semántica multilingüe, y su tamaño (4\,000 millones de parámetros) resulta equilibrado para ejecutarse en GPU de consumo sin degradar la calidad de las representaciones vectoriales. En producción, una vez integrada la plataforma con el Bifrost corporativo, este modelo se actualizó a \textbf{Qwen3-Embedding-8B}, de mayor tamaño y calidad y autoalojado dentro de la infraestructura de la empresa, que genera vectores de 4\,096 dimensiones.
+
+La indexación y la búsqueda vectorial se implementan mediante \textbf{neo4j-graphrag}~\cite{neo4j-graphrag}, la biblioteca oficial de Neo4j para flujos \gls{rag} sobre grafos. Abstrae la creación de índices \textbf{HNSW} (\textit{Hierarchical Navigable Small World}) en Neo4j Enterprise~\cite{neo4j-vector-index}, un algoritmo de búsqueda aproximada de vecinos más próximos con un equilibrio contrastado entre velocidad de consulta y precisión de recuperación. Como función de similitud se emplea el coseno, la métrica habitual en espacios de embeddings de texto.
+
+%─────────────────────────────────────────────────────────────────────────────
+
+\section{Fórmulas del Skyfall Risk Score}
+\label{anexo:risk-formula}
+
+La puntuación de riesgo descrita en la \cref{subsec:risk-score} se calcula como una suma ponderada de señales de reputación. La puntuación bruta es:
+
+\begin{equation}
+\label{eq:risk-raw}
+S_{\mathrm{raw}} = f_{\mathrm{VT}}(v) \;+\; \Bigl\lfloor\tfrac{a}{100}\cdot 30\Bigr\rceil \;+\; \min(15,\,b\cdot 5) \;+\; \Bigl\lfloor\tfrac{c}{100}\cdot 10\Bigr\rceil \;+\; \min\!\bigl(10,\,\lfloor\sqrt{r}\cdot 2\rceil\bigr) \;+\; \min(25,\,m\cdot 10) \;+\; \min(15,\,s\cdot 5)
+\end{equation}
+
+donde $\lfloor\cdot\rceil$ denota el redondeo al entero más próximo y las variables son:
+
+\begin{itemize}
+ \item $v$: número de motores VirusTotal que marcan el observable como malicioso. La función $f_\mathrm{VT}$ aplica una escala de cuatro escalones (máximo 35~puntos):
+ \[
+  f_\mathrm{VT}(v) = \begin{cases} 35 & v \ge 10 \\ 26 & 5 \le v < 10 \\ 18 & 2 \le v < 5 \\ 10 & v = 1 \\ 0 & v = 0 \end{cases}
+ \]
+ \item $a \in [0,100]$: puntuación de confianza de abuso de AbuseIPDB (máximo 30~puntos, proporcional).
+ \item $b$: número de patrones de comportamiento detectados por CrowdSec (máximo 15~puntos, amortiguado).
+ \item $c \in [0,100]$: nivel de confianza del objeto \texttt{indicator} \gls{stix} (máximo 10~puntos, proporcional).
+ \item $r$: número total de informes de abuso independientes en AbuseIPDB (máximo 10~puntos, amortiguado con raíz cuadrada).
+ \item $m$: número de motores de inteligencia adicionales que devuelven una conclusión ``malicioso'' (máximo 25~puntos).
+ \item $s$: número de motores adicionales que devuelven una conclusión ``sospechoso'' (máximo 15~puntos).
+\end{itemize}
+
+La puntuación final se obtiene limitando $S_{\mathrm{raw}}$ al rango $[0, 100]$:
+
+\begin{equation}
+\label{eq:risk-final}
+S_{\mathrm{final}} = \min\!\bigl(100,\,\lfloor S_{\mathrm{raw}}\rceil\bigr)
+\end{equation}
+
+Sobre esta puntuación se asigna un nivel categórico:
+
+\begin{equation}
+\label{eq:risk-level}
+\mathit{nivel} = \begin{cases} \textsc{high} & S_{\mathrm{final}} \ge 70 \\ \textsc{medium} & 35 \le S_{\mathrm{final}} < 70 \\ \textsc{low} & S_{\mathrm{final}} < 35 \end{cases}
+\end{equation}
+
+\section{Batería de pruebas de integración}
+\label{sec:pruebas-integracion}
+
+La batería de pruebas cubre los servicios críticos del stack mediante diez clases de prueba que suman más de cuarenta aserciones verificadas contra el entorno Docker Compose real.
+
+\paragraph{TestNeo4j.} Verifica que Neo4j está operativo. La prueba principal establece una conexión Bolt mediante el driver oficial de Python y ejecuta \texttt{RETURN 1 AS n}. Previamente se valida la disponibilidad del endpoint \gls{http} en el puerto 7474 mediante un sondeo con \textit{timeout} de 60 segundos.
+
+\paragraph{TestKafka.} Cubre el broker con dos pruebas: disponibilidad mediante \texttt{kafka-topics --list}, y un \textit{roundtrip} completo que crea un tópico, produce el mensaje \texttt{skyfall-test-msg}, lo consume desde el inicio y elimina el tópico al finalizar.
+
+\paragraph{TestIntelOwl.} Cubre los cinco componentes internos de IntelOwl: PostgreSQL (\texttt{pg\_isready} y conteo de tablas públicas superior a 30), Redis (\texttt{PING → PONG}), uWSGI (estado \texttt{healthy} en \texttt{docker compose ps}), Daphne (ídem) y los procesos Celery (\textit{beat} y \textit{worker}), verificando la presencia de las colas \texttt{default}, \texttt{broadcast} y \texttt{config} en los logs.
+
+\paragraph{TestIntelOwlClient.} Valida el cliente asíncrono con siete pruebas. Las más relevantes comprueban que la conversión \gls{stix} produce un bundle válido con objetos \texttt{indicator}, \texttt{report}, \texttt{note}, \texttt{ipv4-addr} y \texttt{relationship}; y que la detección de actividad maliciosa (simulando veredicto positivo de \texttt{CloudFlare\_Malicious\_Detector}) genera correctamente un objeto \texttt{sighting} y una relación \texttt{based-on}.
+
+\paragraph{TestPythonWorkers.} Verifica que los cuatro workers Python (\texttt{consumer-neo4j}, \texttt{telegram-crawler}, \texttt{dumps-crawler}, \texttt{intelowl-client}) responden a \texttt{python -c "print('alive')"} y tienen sus dependencias instaladas.
+
+\paragraph{TestWebUI.} Comprueba que el proxy nginx sirve la página principal de Next.js con código \gls{http}~200 y que el contenido incluye \texttt{Skyfall} o \texttt{Threat Intelligence}; verifica además la validez de la configuración nginx mediante \texttt{nginx -t}.
+
+\paragraph{TestNetworkConnectivity.} Ejecuta seis pruebas de comunicación: n8n→Kafka (resolución DNS), intelowl-client→IntelOwl (espera código 401), intelowl-client→Kafka (crea \texttt{Producer} y hace \texttt{flush}), skyfall-api→Neo4j (\gls{http}, verifica campo \texttt{neo4j\_version}), consumer-neo4j→Neo4j (Bolt, \texttt{RETURN 42}) y aislamiento de la red backbone (verifica que \texttt{intelowl-db} no tiene salida a internet).
+
+\paragraph{TestElasticsearch.} Comprueba el motor de búsqueda interno de IntelOwl: indexa un documento de prueba en \texttt{test-index} mediante su \gls{api} \gls{http} y verifica que la respuesta confirma la creación o actualización del documento.
+
+\paragraph{TestN8n.} Verifica el orquestador de flujos: el endpoint \texttt{/healthz} responde con código \gls{http}~200 y el volumen de datos de n8n está correctamente montado y es accesible.
+
+\paragraph{TestSkyfallAPI.} Valida la \gls{api} central: el endpoint \texttt{/health} devuelve código~200 con el servicio identificado como \texttt{skyfall-api}, y la documentación interactiva (\texttt{/docs}) está disponible.
+
+La \cref{tab:resumen-pruebas} resume la cobertura por servicio.
+
+\begin{table}[H]
+\centering
+\caption{Cobertura de la batería de pruebas de integración por servicio}
+\label{tab:resumen-pruebas}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.12\textwidth}p{0.48\textwidth}}
+\toprule
+\textbf{Servicio} & \textbf{Pruebas} & \textbf{Aspectos verificados} \\
+\midrule
+Neo4j & 2 & \gls{http}, conexión Bolt y ejecución Cypher. \\
+Kafka & 2 & Disponibilidad del broker y roundtrip completo. \\
+IntelOwl (uwsgi + daphne) & 5 & PostgreSQL, Redis, uWSGI, Daphne y estado del \gls{api}. \\
+IntelOwl (Celery) & 4 & Beat y worker: estado y colas. \\
+intelowl-client & 7 & Salud, conversión \gls{stix}, detección maliciosa, dependencias. \\
+Workers Python & 8 & Respuesta y dependencias de 4 servicios ($\times$2 pruebas). \\
+Web UI y nginx & 2 & Respuesta \gls{http} y validez de configuración. \\
+Conectividad inter-servicio & 6 & 5 rutas + aislamiento de red backbone. \\
+\midrule
+\textbf{Total} & \textbf{36+} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{API REST de skyfall-api}
+\label{anexo:api-skyfall}
+
+El servicio \texttt{skyfall-api} (FastAPI, desplegado con Uvicorn) centraliza la lógica de acceso al sistema y expone los siguientes grupos de \textit{endpoints}:
+
+\begin{itemize}
+ \item \texttt{GET /health} y \texttt{GET /graph/summary}: comprobación del estado de Neo4j e IntelOwl, y resumen de nodos y aristas del grafo.
+ \item \texttt{POST /intelowl/analyze}, \texttt{GET /intelowl/job/\{id\}}, \texttt{GET /intelowl/job/\{id\}/result}: proxy hacia \texttt{intelowl-client} con timeout de 330 segundos para jobs largos.
+ \item \texttt{GET /graph/autologin-ticket}: crea dinámicamente un usuario Neo4j de sólo lectura con nombre aleatorio, le asigna el rol \texttt{reader} y devuelve credenciales con TTL configurable (por defecto 120~s). Gestiona un pool de hasta 30 usuarios activos simultáneos.
+ \item \texttt{POST /graph/run-query}: ejecuta sentencias Cypher de sólo lectura contra Neo4j, con validación estricta que rechaza \texttt{CREATE}, \texttt{MERGE}, \texttt{DELETE} y sentencias múltiples.
+ \item \texttt{POST /graph/expand-node}: expande los vecinos de un nodo dado en el grafo.
+ \item \texttt{POST /risk-score}: calcula el Skyfall Risk Score (detallado en la \cref{subsec:risk-score}).
+ \item \texttt{POST /report}: genera un informe \gls{pdf} del análisis usando WeasyPrint y plantillas Jinja2.
+\end{itemize}
+
+\chapter{Tablas}
+\label{anexo:tablas}
+
+Este anexo recopila las tablas de la memoria, referenciadas desde el cuerpo principal.
+
+\begin{table}[H]
+\centering
+\caption{Componentes habituales en un despliegue OpenCTI}
+\label{tab:opencti-componentes}
+\small
+\begin{tabular}{p{0.28\textwidth}p{0.57\textwidth}}
+\toprule
+\textbf{Componente} & \textbf{Función principal} \\
+\midrule
+Aplicación OpenCTI & Interfaz, API, modelo de conocimiento y coordinación de operaciones. \\
+Workers & Procesamiento asíncrono de tareas internas, importaciones y enriquecimientos. \\
+Conectores & Integración con feeds externos, MITRE ATT\&CK, \gls{otx}, Shodan u otras APIs. \\
+Elasticsearch/OpenSearch & Indexación y búsqueda de entidades, relaciones y eventos. \\
+Redis & Caché y apoyo a operaciones de alto rendimiento. \\
+RabbitMQ & Mensajería interna entre servicios y conectores. \\
+MinIO/S3 & Almacenamiento de objetos, adjuntos y artefactos. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparativa cualitativa con herramientas relacionadas}
+\label{tab:comparativa}
+\small
+\begin{tabular}{p{0.22\textwidth}p{0.32\textwidth}p{0.32\textwidth}}
+\toprule
+\textbf{Criterio} & \textbf{OpenCTI} & \textbf{MISP} \\
+\midrule
+Enfoque analítico
+ & Gestión integral de conocimiento táctico, técnico y estratégico.
+ & Intercambio rápido de \glspl{ioc} y eventos entre comunidades. \\[3pt]
+Persistencia
+ & Stack híbrido con índices, colas y almacenamiento distribuido.
+ & Base relacional orientada a eventos y atributos. \\[3pt]
+Complejidad operativa
+ & Elevada, con múltiples servicios, conectores y workers.
+ & Baja o moderada, adecuada para comunidades y despliegues ligeros. \\[3pt]
+Enriquecimiento
+ & Conectores independientes por fuente o integración.
+ & Módulos, \gls{api} REST y correlación comunitaria. \\[3pt]
+IA y consulta
+ & Integraciones propias en suites empresariales.
+ & Sin soporte agéntico nativo avanzado. \\[3pt]
+Limitación principal
+ & Complejidad y huella de infraestructura.
+ & Menor capacidad de exploración relacional profunda. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Requisitos funcionales de Skyfall-CTI}
+\label{tab:requisitos-funcionales}
+\small
+\begin{tabular}{p{0.06\textwidth}p{0.24\textwidth}p{0.53\textwidth}p{0.08\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Nombre} & \textbf{Descripción} & \textbf{Prio.} \\
+\midrule
+RF1 & Análisis de observables & Se analizan IPs, dominios, URL y hashes consultando analizadores externos; el resultado se devuelve de forma estructurada. & Alta \\[2pt]
+RF2 & Persistencia en grafo & Cada análisis se persiste como bundle \gls{stix}~2.1 en la base de datos. & Alta \\[2pt]
+RF3 & Correlación CTI & Los \glspl{ioc} se correlacionan con vulnerabilidades, malware, campañas, actores y técnicas presentes en el grafo. & Alta \\[2pt]
+RF4 & Ingesta de fuentes externas & Se ingieren automáticamente, de forma periódica, fuentes públicas de inteligencia de amenazas (técnicas de adversarios, vulnerabilidades, indicadores y canales de mensajería). & Alta \\[2pt]
+RF5 & Interfaz web & El analista lanza análisis, visualiza resultados y explora el grafo mediante una interfaz web. & Alta \\[2pt]
+RF6 & Consulta en lenguaje natural & Se habilitan consultas textuales sobre el grafo mediante \gls{mcp}. & Media \\[2pt]
+RF7 & Puntuación de riesgo & Cada observable analizado recibe una puntuación de riesgo compuesta [0–100] basada en señales de múltiples fuentes. & Media \\[2pt]
+RF8 & Generación de informes & El sistema genera informes \gls{pdf} descargables con el resumen de una investigación. & Media \\[2pt]
+RF9 & Búsqueda semántica & Los nodos CTI del grafo se consultan mediante similitud semántica. & Media \\[2pt]
+RF10 & Integración con OpenCTI corporativo & Los resultados del enriquecimiento se publican en la instancia OpenCTI corporativa como bundles \gls{stix}~2.1, conservando el marcado \gls{tlp}, la autoría y una etiqueta por analizador ejecutado. & Media \\[2pt]
+RF11 & Exploración visual del grafo & El analista expande nodos y navega por sus relaciones de forma interactiva en el navegador. & Baja \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Requisitos no funcionales de Skyfall-CTI}
+\label{tab:requisitos-no-funcionales}
+\small
+\begin{tabular}{p{0.07\textwidth}p{0.20\textwidth}p{0.63\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Categoría} & \textbf{Descripción} \\
+\midrule
+RNF1 & Autoalojado & La plataforma se ejecuta íntegramente en local, sin dependencia de servicios externos de cómputo. \\[2pt]
+RNF2 & Modularidad & La arquitectura es modular: cada componente se actualiza, escala o reinicia de forma independiente sin afectar al resto. \\[2pt]
+RNF3 & Idempotencia & La ingesta de bundles \gls{stix} es idempotente: reingestar el mismo bundle no crea duplicados en la base de datos. \\[2pt]
+RNF4 & Aislamiento de red & Los servicios de bases de datos y mensajería no se exponen directamente al exterior del entorno de despliegue. \\[2pt]
+RNF5 & Acceso de sólo lectura & La interfaz web accede al grafo exclusivamente en modo lectura; las credenciales de escritura no están disponibles en el cliente. \\[2pt]
+RNF6 & Gestión de secretos & Las credenciales y claves de \gls{api} externas se gestionan exclusivamente mediante variables de entorno, sin aparecer en el código fuente. \\[2pt]
+RNF7 & Tolerancia a fallos & El pipeline de enriquecimiento tolera fallos individuales de analizadores sin interrumpir el análisis global del observable. \\[2pt]
+RNF8 & Simplicidad de mantenimiento & El sistema prioriza componentes de código abierto ampliamente adoptados y estándares comunes (\gls{stix}~2.1, APIs compatibles con OpenAI), de modo que cada servicio pueda actualizarse o sustituirse con un esfuerzo de mantenimiento reducido. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{longtable}{p{0.20\textwidth}p{0.18\textwidth}p{0.50\textwidth}}
+\caption{Integraciones externas de Skyfall-CTI y su aportación.}\label{tab:integraciones}\\
+\toprule
+\textbf{Sistema externo} & \textbf{Papel} & \textbf{Qué aporta} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Sistema externo} & \textbf{Papel} & \textbf{Qué aporta} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+MITRE ATT\&CK & Ingesta & Catálogo de técnicas, malware, herramientas y grupos adversarios. \\
+CISA \gls{kev} & Ingesta & Vulnerabilidades explotadas activamente, para priorizar las amenazas reales. \\
+\gls{nvd} & Ingesta & Detalles y puntuación \gls{cvss} de cada \gls{cve}. \\
+\gls{otx} (AlienVault) & Ingesta & Pulsos comunitarios con indicadores recientes agrupados por campaña. \\
+GitHub & Ingesta & Repositorios con volcados de indicadores y hashes de malware. \\
+Telegram & Ingesta & Canales de inteligencia con filtraciones e indicadores. \\
+Emerging Threats & Ingesta & Listas diarias de direcciones IP potencialmente maliciosas. \\
+Grok/xAI & Ingesta & Síntesis de amenazas activas mediante un modelo de lenguaje. \\
+\midrule
+VirusTotal & Enriquecimiento & Reputación multimotor de IPs, dominios y hashes. \\
+AbuseIPDB & Enriquecimiento & Reputación de direcciones IP a partir de reportes de abuso. \\
+Shodan & Enriquecimiento & Puertos y servicios expuestos de una dirección IP. \\
+MaxMind & Enriquecimiento & Geolocalización de direcciones IP. \\
+MalwareBazaar & Enriquecimiento & Muestras y familia de malware asociadas a un hash. \\
+Team Cymru & Enriquecimiento & Reputación de hashes mediante su \emph{Malware Hash Registry}. \\
+Hybrid Analysis & Enriquecimiento & Análisis dinámico de ficheros en \emph{sandbox}. \\
+PolySwarm & Enriquecimiento & Veredicto consensuado de múltiples microanalizadores. \\
+TweetFeed & Enriquecimiento & Indicadores extraídos de la red social X. \\
+urlscan.io & Enriquecimiento & Análisis de URLs y captura del sitio web. \\
+filescan.io & Enriquecimiento & Análisis estático y dinámico de ficheros. \\
+Virushee & Enriquecimiento & Reputación y verificación cruzada de hashes. \\
+\midrule
+Bifrost corporativo & Consumo & \emph{Gateway} \gls{mcp} de la organización que consulta el grafo en lenguaje natural mediante \glspl{llm}. \\
+LM Studio & Consumo & Cliente \gls{llm} local que accede al grafo a través de la capa \gls{mcp}. \\
+\end{longtable}
+
+\begin{table}[H]
+\centering
+\caption{Tópicos Kafka de Skyfall-CTI}
+\label{tab:kafka-topics}
+\small
+\begin{tabular}{p{0.22\textwidth}p{0.30\textwidth}p{0.33\textwidth}}
+\toprule
+\textbf{Tópico} & \textbf{Flujo (productor $\rightarrow$ consumidor)} & \textbf{Contenido} \\
+\midrule
+\texttt{enrichment.requests} & UI $\rightarrow$ intelowl-client & Solicitudes de análisis de \glspl{ioc}. \\
+\texttt{enrichment.results} & intelowl-client, \gls{otx} $\rightarrow$ consumer-neo4j & Resultados \gls{stix} del enriquecimiento. \\
+\texttt{stix.cve} & kevin-api $\rightarrow$ consumer-neo4j & Vulnerabilidades \gls{cve}/\gls{kev}. \\
+\texttt{stix.osint} & feeds2stix $\rightarrow$ consumer-neo4j & Feeds \gls{osint} normalizados. \\
+\texttt{stix.telegram} & telegram-crawler & \glspl{ioc} de canales Telegram. \\
+\texttt{stix.dumps} & dumps-crawler & \glspl{ioc} de repositorios GitHub. \\
+\texttt{stix.mitre} & mitre-ingestor & Objetos MITRE ATT\&CK. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ficha del caso de uso «Analizar dirección IP»}
+\label{tab:uc-ip}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\toprule
+\textbf{Aspecto} & \textbf{Descripción} \\
+\midrule
+Entrada & Dirección IP o rango CIDR. \\
+Actores externos & Fuentes OSINT externas. \\
+Fuentes consultadas & VirusTotal, AbuseIPDB, CrowdSec, Shodan, GreyNoise, FireHol. \\
+Objetos \gls{stix} generados & \texttt{indicator}, \texttt{sighting}, \texttt{note}. \\
+Relaciones inferidas & \texttt{located-in} (país) y correlación con campañas, actores, técnicas y \glspl{cve}. \\
+Salida al analista & Veredicto, Skyfall Risk Score y contexto del grafo. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ficha del caso de uso «Analizar un dominio»}
+\label{tab:uc-dominio}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\toprule
+\textbf{Aspecto} & \textbf{Descripción} \\
+\midrule
+Entrada & Dominio o URL. \\
+Actores externos & Fuentes OSINT externas. \\
+Fuentes consultadas & UrlScan, CloudFlare Malicious Detector, VirusTotal, resolución \gls{dns}. \\
+Objetos \gls{stix} generados & \texttt{indicator} (dominio/URL), \texttt{ipv4-addr} de las IP resueltas, \texttt{sighting}. \\
+Relaciones inferidas & \texttt{resolves-to} (dominio$\rightarrow$IP) y correlación con infraestructura compartida. \\
+Salida al analista & Reputación, IP asociadas analizadas y correlación con el grafo. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ficha del caso de uso «Analizar hash de malware»}
+\label{tab:uc-hash}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\toprule
+\textbf{Aspecto} & \textbf{Descripción} \\
+\midrule
+Entrada & Hash \gls{md5}, SHA1 o SHA256. \\
+Actores externos & Fuentes OSINT externas. \\
+Fuentes consultadas & VirusTotal, MalwareBazaar, Triage. \\
+Objetos \gls{stix} generados & \texttt{indicator} (fichero), \texttt{malware}, \texttt{note}. \\
+Relaciones inferidas & \texttt{indicates} (hash$\rightarrow$malware) y cadena familia$\rightarrow$técnicas$\rightarrow$grupos. \\
+Salida al analista & Detecciones por motor, familia de malware y técnicas asociadas. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ficha del caso de uso «Consultar en lenguaje natural»}
+\label{tab:uc-consulta}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\toprule
+\textbf{Aspecto} & \textbf{Descripción} \\
+\midrule
+Entrada & Pregunta en lenguaje natural. \\
+Actores externos & Cliente \gls{llm} externo (LM Studio / Bifrost corporativo). \\
+Fuentes consultadas & Grafo (Cypher de sólo lectura) y búsqueda semántica \gls{rag}. \\
+Objetos \gls{stix} generados & Ninguno (operación de sólo lectura). \\
+Relaciones inferidas & Ninguna; no modifica el grafo. \\
+Salida al analista & Respuesta contextualizada en lenguaje natural. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ficha del caso de uso «Crear entidades (STIX Forge)»}
+\label{tab:uc-forge}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\toprule
+\textbf{Aspecto} & \textbf{Descripción} \\
+\midrule
+Entrada & Entidades y relaciones definidas visualmente por el analista. \\
+Actores externos & Visualizador \gls{oasis} cti-stix-visualization. \\
+Fuentes consultadas & Ninguna externa; entrada manual del analista. \\
+Objetos \gls{stix} generados & Los que el analista defina (\texttt{indicator}, \texttt{malware}, \texttt{vulnerability}, \texttt{threat-actor}, etc.). \\
+Relaciones inferidas & \glspl{sro} definidas por el analista más las correlaciones detectadas en la ingesta. \\
+Salida al analista & Bundle persistido, correlaciones en tiempo real y grafo de vecindario. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparativa de soluciones de persistencia para el grafo CTI}
+\label{tab:seleccion-neo4j}
+\small
+\begin{tabular}{p{0.31\textwidth}p{0.19\textwidth}p{0.19\textwidth}p{0.20\textwidth}}
+\toprule
+\textbf{Criterio} & \textbf{Neo4j} & \textbf{PostgreSQL} & \textbf{Elasticsearch} \\
+\midrule
+Consultas de relaciones & Nativo (Cypher) & JOINs recursivos & No nativo \\
+Compatibilidad \gls{stix}~2.1 & Alta & Parcial (\gls{json}) & Parcial (documentos) \\
+Índice vectorial \gls{hnsw} & Integrado & pgvector (extensión) & Integrado \\
+Peso operativo & Medio & Bajo & Alto \\
+Visualización nativa & Neo4j Browser & --- & Kibana \\
+\textbf{Selección} & \checkmark & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparativa de soluciones de mensajería para el desacoplamiento del pipeline}
+\label{tab:seleccion-kafka}
+\small
+\begin{tabular}{p{0.31\textwidth}p{0.20\textwidth}p{0.19\textwidth}p{0.20\textwidth}}
+\toprule
+\textbf{Criterio} & \textbf{Apache Kafka} & \textbf{REST síncrono} & \textbf{RabbitMQ} \\
+\midrule
+Desacoplamiento & Total & Ninguno & Alto \\
+Durabilidad de mensajes & Persistente (disco) & Efímero & Configurable \\
+Múltiples consumidores & Nativo (\textit{groups}) & No & Parcial \\
+Reprocesamiento & Sí (por \textit{offset}) & No & No \\
+Dependencias externas & Ninguna (KRaft) & Ninguna & Broker separado \\
+\textbf{Selección} & \checkmark & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparativa entre IntelOwl y la integración directa con fuentes de enriquecimiento}
+\label{tab:seleccion-intelowl}
+\small
+\begin{tabular}{p{0.37\textwidth}p{0.28\textwidth}p{0.24\textwidth}}
+\toprule
+\textbf{Criterio} & \textbf{IntelOwl} & \textbf{Integración directa} \\
+\midrule
+Número de fuentes disponibles & +20 analizadores & 1 cliente por fuente \\
+Mantenimiento de integraciones & Externalizado & Interno \\
+Formato de salida & \gls{json} uniforme & Heterogéneo \\
+Playbooks configurables & Sí & No aplicable \\
+Gestión centralizada de credenciales & Sí & Distribuida \\
+\textbf{Selección} & \checkmark & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Correspondencia entre tipos STIX~2.1 y etiquetas Neo4j en Skyfall-CTI.}
+\label{tab:stix-labels}
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.22\textwidth}p{0.38\textwidth}}
+\toprule
+\textbf{Tipo STIX 2.1} & \textbf{Etiqueta Neo4j} & \textbf{Fuentes principales} \\
+\midrule
+\texttt{ipv4-addr} / \texttt{ipv6-addr} & \texttt{IP} & IntelOwl, \gls{otx}, feeds2stix \\
+\texttt{domain-name} & \texttt{Domain} & IntelOwl, \gls{otx}, Threatview \\
+\texttt{url} & \texttt{URL} & IntelOwl, telegram-crawler \\
+\texttt{file} & \texttt{File} & IntelOwl (hashes \gls{md5}/\gls{sha}-1/\gls{sha}-256) \\
+\texttt{email-addr} & \texttt{Email} & IntelOwl \\
+\texttt{indicator} & \texttt{Indicator} & IntelOwl, \gls{otx}, telegram-crawler \\
+\texttt{malware} & \texttt{Malware} & MITRE ATT\&CK \\
+\texttt{attack-pattern} & \texttt{Technique} & MITRE ATT\&CK (T\emph{xxxx}) \\
+\texttt{tool} & \texttt{Tool} & MITRE ATT\&CK \\
+\texttt{threat-actor} & \texttt{ThreatActor} & MITRE ATT\&CK, \gls{otx} \\
+\texttt{intrusion-set} & \texttt{IntrusionSet} & MITRE ATT\&CK \\
+\texttt{campaign} & \texttt{Campaign} & MITRE ATT\&CK \\
+\texttt{vulnerability} & \texttt{Vulnerability} & CISA KEV, NVD \\
+\texttt{course-of-action} & \texttt{Mitigation} & MITRE ATT\&CK \\
+\texttt{location} & \texttt{Location} & IntelOwl (geolocalización) \\
+\texttt{identity} & \texttt{Identity} & Todas las fuentes \\
+\texttt{report} & \texttt{Report} & \gls{otx} pulses, telegram-crawler \\
+\texttt{sighting} & \texttt{Sighting} & IntelOwl \\
+\texttt{note} & \texttt{Note} & IntelOwl \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Procesadores de feeds \gls{osint} integrados en feeds2stix}
+\label{tab:feeds2stix}
+\small
+\begin{tabular}{p{0.26\textwidth}p{0.34\textwidth}p{0.28\textwidth}}
+\toprule
+\textbf{Procesador} & \textbf{Fuente} & \textbf{Observable producido} \\
+\midrule
+\texttt{abuse\_ch\_malwarebazaar} & MalwareBazaar (abuse.ch) & Hashes de muestras de malware \\
+\texttt{abuse\_ch\_threatfox} & ThreatFox (abuse.ch) & IOCs de C2 (IP, dominio, URL, hash) \\
+\texttt{abuse\_ch\_urlhaus} & URLhaus (abuse.ch) & URL de distribución de malware \\
+\texttt{abuse\_ch\_sslblacklist} & SSL Blacklist (abuse.ch) & Huellas de certificados \gls{tls} maliciosos \\
+\texttt{blocklist\_de} & Blocklist.de & Direcciones IP atacantes \\
+\texttt{certpl} & CERT Polska \emph{warning list} & Dominios de \emph{phishing} \\
+\texttt{cinsscore} & CINS Army (cinsscore.com) & Direcciones IP maliciosas \\
+\texttt{ipsum} & IPsum (lista agregada) & Direcciones IP maliciosas agregadas \\
+\texttt{openphish} & OpenPhish & URL de \emph{phishing} \\
+\texttt{phishtank} & PhishTank & URL de \emph{phishing} verificadas \\
+\texttt{threatview} & ThreatView.io & IOCs (IP de C2, dominios, hashes) \\
+\texttt{vxvault} & VX Vault & URL de distribución de malware \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Playbooks IntelOwl y analizadores por tipo de observable}
+\label{tab:playbooks}
+\small
+\begin{tabular}{p{0.15\textwidth}p{0.29\textwidth}p{0.41\textwidth}}
+\toprule
+\textbf{Observable} & \textbf{Playbook} & \textbf{Analizadores principales} \\
+\midrule
+IP & \texttt{SkyfallCTI\allowbreak ipReputation} & VirusTotal, AbuseIPDB, CrowdSec, Shodan, GreyNoise, FireHol, ThreatFox, URLhaus, UrlScan \\
+Dominio / URL & \texttt{SkyfallCTI\allowbreak urlreputation} & UrlScan, CloudFlare Malicious Detector, VirusTotal, resolución \gls{dns} de IP asociadas \\
+Hash & \texttt{SkyfallCTI\allowbreak HashReputation} & VirusTotal, MalwareBazaar, Triage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Rutas principales de la plataforma web Skyfall-CTI}
+\label{tab:rutas-web}
+\small
+\begin{tabular}{p{0.27\textwidth}p{0.58\textwidth}}
+\toprule
+\textbf{Ruta} & \textbf{Función principal} \\
+\midrule
+\texttt{/} & Pantalla de inicio con análisis rápido de IOCs, navegación y noticias. \\
+\texttt{/intelowl/analyze-ip} & Análisis especializado de direcciones IP o rangos CIDR. \\
+\texttt{/intelowl/analyze-hash} & Análisis de hashes \gls{md5}, SHA1 o SHA256. \\
+\texttt{/intelowl/analyze-domain} & Análisis de dominios y URL. \\
+\texttt{/explore} & Feed en vivo de indicadores almacenados en Neo4j y modal de relaciones. \\
+\texttt{/dashboards} & Dashboards de IOCs, CVEs, malware, técnicas y estado del grafo. \\
+\texttt{/chat} & Asistente CTI con modos de grupo APT, observable y consulta general. \\
+\texttt{/explorer} & Neo4j Browser embebido con conexión de sólo lectura. \\
+\texttt{/news} & Feed de noticias de ciberseguridad con filtros y actualización manual. \\
+\texttt{/build} & \gls{stix} Forge: construcción visual y persistencia directa en Neo4j de bundles \gls{stix}~2.1 con inferencia en tiempo real. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Estado del grafo de conocimiento Skyfall-CTI tras la carga inicial}
+\label{tab:estado-grafo}
+\small
+\begin{tabular}{p{0.45\textwidth}r}
+\toprule
+\textbf{Métrica} & \textbf{Valor} \\
+\midrule
+Total de nodos & 993\,336 \\
+Total de relaciones & 1\,997\,103 \\
+\midrule
+\texttt{URL} (IOCs de feeds) & 594\,298 \\
+\texttt{Indicator} (objetos \gls{stix}) & 326\,511 \\
+\texttt{IP} & 48\,144 \\
+\texttt{Note} (registros de análisis) & 6\,296 \\
+\texttt{Domain} & 3\,045 \\
+\texttt{Technique} (MITRE ATT\&CK) & 1\,248 \\
+\texttt{Malware} & 831 \\
+\texttt{Vulnerability} (CISA KEV + NVD) & 570 \\
+\texttt{Mitigation} & 334 \\
+\texttt{IntrusionSet} (grupos APT) & 191 \\
+\texttt{Campaign} & 101 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Cobertura de los índices vectoriales HNSW por tipo de nodo CTI}
+\label{tab:cobertura-rag}
+\small
+\begin{tabular}{p{0.22\textwidth}rrrr}
+\toprule
+\textbf{Tipo} & \textbf{Total} & \textbf{Vectorizados} & \textbf{Pendientes} & \textbf{Cobertura} \\
+\midrule
+Technique & 1\,248 & 1\,106 & 142 & 88,6\,\% \\
+Malware & 831 & 831 & 0 & 100,0\,\% \\
+Mitigation & 334 & 334 & 0 & 100,0\,\% \\
+IntrusionSet & 191 & 189 & 2 & 99,0\,\% \\
+Vulnerability & 570 & 570 & 0 & 100,0\,\% \\
+Tool & 93 & 93 & 0 & 100,0\,\% \\
+Campaign & 101 & 56 & 45 & 55,4\,\% \\
+\midrule
+\textbf{Total} & \textbf{3\,368} & \textbf{3\,179} & \textbf{189} & \textbf{94,4\,\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{appendices}
+
+\end{document}

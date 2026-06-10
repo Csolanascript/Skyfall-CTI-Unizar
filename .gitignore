@@ -1,0 +1,55 @@
+# ── Secretos ──
+deployment/.env
+.env
+deployment/ssl/
+
+# ── Python ──
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+
+# ── Docker ──
+*.log
+deployment/.cache/
+migration_backups/
+Skyfall-backups/
+
+
+# ── IDE ──
+.vscode/
+.idea/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+
+# ── feeds2stix ──
+.feeds2stix/
+feeds2stix_outputs_local/
+.services/feeds2stix-runner/threatview_domain_enriched.json
+services/feeds2stix-runner/threatview_domain_enriched.json
+
+/tests/.venv
+
+# ── Frontend / Design artifacts ──
+services/skyfall-ui/node_modules/
+services/skyfall-ui/.next/
+*.tsbuildinfo
+design-system/
+.agents/
+
+# ── LaTeX build artifacts ──
+*.synctex.gz
+*.bcf
+*.fls
+*.fdb_latexmk
+*.aux
+*.toc
+*.out
+*.lof
+*.lot
+*.bbl
+*.blg
+*.run.xml

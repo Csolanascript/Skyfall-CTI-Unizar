@@ -1,0 +1,20 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/stix/[...path]/route": "/api/stix/[...path]",
+  "/build/page": "/build",
+  "/chat/page": "/chat",
+  "/custom-dashboard/page": "/custom-dashboard",
+  "/dashboards/page": "/dashboards",
+  "/enter/page": "/enter",
+  "/explore-hub/page": "/explore-hub",
+  "/explore/graph/page": "/explore/graph",
+  "/explore/page": "/explore",
+  "/explorer/page": "/explorer",
+  "/intelowl/analyze-domain/page": "/intelowl/analyze-domain",
+  "/intelowl/analyze-hash/page": "/intelowl/analyze-hash",
+  "/intelowl/analyze-ip/page": "/intelowl/analyze-ip",
+  "/landing/page": "/landing",
+  "/news/page": "/news",
+  "/page": "/"
+}

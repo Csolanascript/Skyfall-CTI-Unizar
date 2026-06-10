@@ -1,0 +1,150 @@
+# ============================================================================
+#  Skyfall-CTI · CI — Stack Integration Tests
+#  Ejecuta la batería de pruebas en cada push/PR
+# ============================================================================
+name: Stack Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'deployment/**'
+      - 'services/**'
+      - 'tests/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deployment/**'
+      - 'services/**'
+      - 'tests/**'
+
+env:
+  COMPOSE_PROJECT_NAME: skyfall-ci
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────────────
+  #  1. Validación de sintaxis (rápido, sin Docker)
+  # ─────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────
+  #  1. Validación de sintaxis (rápido, sin Docker)
+  # ─────────────────────────────────────────────────────────────────────────
+  validate:
+    name: Validate Compose Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # PRIMERO: Creamos el .env
+      - name: Create .env for CI
+        working-directory: deployment
+        run: cp ../.github/ci.env .env
+
+      - name: Detect local 'act' run and adjust compose project
+        # Set SKYFALL_CI_ACT=true when invoking `act` locally to enable this mode.
+        # Also tolerate the common ACT env var if present.
+        env:
+          SKYFALL_CI_ACT: ${{ env.SKYFALL_CI_ACT }}
+        run: |
+          if [ "${SKYFALL_CI_ACT:-false}" = "true" ] || [ -n "${ACT:-}" ]; then
+            echo "Detected local act run or SKYFALL_CI_ACT=true — isolating compose project"
+            echo "COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME}-act" >> $GITHUB_ENV
+            echo "REMOVE_COMPOSE_VOLUMES=false" >> $GITHUB_ENV
+          else
+            echo "REMOVE_COMPOSE_VOLUMES=true" >> $GITHUB_ENV
+          fi
+
+      # SEGUNDO: Validamos la configuración
+      - name: Validate docker-compose.yml
+        working-directory: deployment
+        run: docker compose config --quiet
+
+  # ─────────────────────────────────────────────────────────────────────────
+  #  2. Build de todas las imágenes custom
+  # ─────────────────────────────────────────────────────────────────────────
+  build:
+    name: Build Custom Images
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env for CI
+        working-directory: deployment
+        run: cp ../.github/ci.env .env
+
+      - name: Build all custom services (quiet)
+        working-directory: deployment
+        run: docker compose build --parallel > /dev/null
+
+  # ─────────────────────────────────────────────────────────────────────────
+  #  3. Tests de integración del stack completo
+  # ─────────────────────────────────────────────────────────────────────────
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: pip install -r tests/requirements.txt
+
+      - name: Create .env for CI
+        working-directory: deployment
+        run: cp ../.github/ci.env .env
+
+      - name: Pull external images
+        working-directory: deployment
+        run: docker compose pull --quiet
+
+      - name: Remove conflicting containers (local act runs)
+        run: |
+          for name in skyfall-kafka skyfall-kafka-ui deployment-neo4j-1 skyfall-kevin-mongo kevin-redis KEVin; do
+            docker rm -f "$name" 2>/dev/null || true
+          done
+
+      - name: Build & start stack (quiet)
+        working-directory: deployment
+        run: docker compose -f docker-compose.yml -f ../.github/docker-compose.ci.yml up -d --build --remove-orphans > /dev/null
+
+      - name: Wait for services to initialize
+        run: |
+          echo "Waiting 60s for all services to start..."
+          sleep 60
+
+      - name: Run test battery
+        working-directory: deployment
+        env:
+          COMPOSE_PROJECT_NAME: skyfall-ci
+        run: pytest ../tests/test_stack.py -v --tb=short --timeout=120
+
+      - name: Show container status (on failure)
+        if: failure()
+        working-directory: deployment
+        run: |
+          echo "=== CONTAINER STATUS ==="
+          docker compose ps -a
+          echo ""
+          echo "=== LOGS (last 5 lines per service) ==="
+          for svc in $(docker compose config --services); do
+            echo "--- $svc ---"
+            docker compose logs "$svc" --tail 5
+            echo ""
+          done
+
+      - name: Teardown (quiet)
+        if: always()
+        working-directory: deployment
+        run: |
+          if [ "${SKYFALL_CI_ACT:-false}" = "true" ] || [ -n "${ACT:-}" ]; then
+            docker compose -f docker-compose.yml -f ../.github/docker-compose.ci.yml down --remove-orphans > /dev/null
+          else
+            docker compose -f docker-compose.yml -f ../.github/docker-compose.ci.yml down --remove-orphans --volumes > /dev/null
+          fi

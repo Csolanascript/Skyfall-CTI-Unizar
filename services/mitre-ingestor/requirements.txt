@@ -1,0 +1,6 @@
+requests
+stix2
+neo4j
+confluent-kafka
+python-dotenv
+neo4j

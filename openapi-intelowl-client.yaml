@@ -1,0 +1,594 @@
+openapi: "3.1.0"
+
+info:
+  title: Skyfall IntelOwl Client
+  version: "1.0.0"
+  description: |
+    Cliente asíncrono de alto rendimiento para Intel-Owl. Proporciona:
+    - Análisis de observables (IPs, dominios, URLs, hashes) via playbooks o analyzers individuales
+    - Polling de jobs hasta estado terminal
+    - Conversión automática de resultados a STIX 2.1
+    - Publicación de resultados en Kafka
+    - Análisis encadenado de IPs resueltas desde dominios/URLs
+    - Análisis por lotes concurrente
+
+servers:
+  - url: http://localhost:8001
+    description: Local (docker-compose, puerto directo)
+  - url: http://intelowl-client:8000
+    description: Interno docker-compose (referenciado por skyfall-api)
+
+tags:
+  - name: health
+    description: Estado del servicio y de los analyzers
+  - name: analyze
+    description: Análisis de observables (submit, wait, batch)
+  - name: jobs
+    description: Consulta de estado y resultado de jobs
+
+paths:
+
+  # ─── Health ────────────────────────────────────────────────────────────
+  /health:
+    get:
+      tags: [health]
+      summary: Health check del servicio
+      operationId: getHealth
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /healthcheck/analyzer/{name}:
+    get:
+      tags: [health]
+      summary: Verificar si un analyzer específico está operativo
+      operationId: analyzerHealthcheck
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "VirusTotal_v3_Get_Observable"
+      responses:
+        "200":
+          description: Estado del analyzer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzerHealthResponse"
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+  # ─── Analyze ───────────────────────────────────────────────────────────
+  /analyze:
+    get:
+      tags: [analyze]
+      summary: Analizar un observable (query params)
+      description: |
+        Envía un observable a Intel-Owl para su análisis. El playbook se
+        selecciona automáticamente según el tipo de observable:
+        - **IP** → `IP_PLAYBOOK` (SkyfallCTIipReputation por defecto)
+        - **Dominio / URL** → `URL_PLAYBOOK` (SkyfallCTIurlreputation)
+        - **Hash** → `HASH_PLAYBOOK` (SkyfallCTIHashReputation)
+
+        Modos de operación:
+        - `wait=false` → devuelve inmediatamente con `job_id` (fire-and-forget)
+        - `wait=true` → polling hasta estado terminal, devuelve resultado + STIX
+        - `mcp=true` → igual que `wait=true` + publica en Kafka + analiza IPs resueltas
+      operationId: analyzeGet
+      parameters:
+        - name: observable
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "8.8.8.8"
+          description: IP, dominio, hash, URL u observable genérico
+        - name: analyzers
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: Lista de analyzers (vacío = usar playbook automático)
+        - name: connectors
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+        - name: tlp
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CLEAR, GREEN, AMBER, RED]
+            default: CLEAR
+        - name: wait
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: mcp
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Si true, publica en Kafka y analiza IPs resueltas
+      responses:
+        "200":
+          description: Resultado del análisis o job_id para polling
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+    post:
+      tags: [analyze]
+      summary: Analizar un observable (JSON body)
+      description: |
+        Endpoint de compatibilidad para clientes que envían el cuerpo como JSON.
+        Misma lógica que el GET `/analyze`.
+      operationId: analyzePost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisRequest"
+            examples:
+              ip_wait:
+                summary: Analizar IP con espera
+                value:
+                  observable: "185.220.101.45"
+                  tlp: "CLEAR"
+                  wait: true
+                  mcp: false
+              domain_mcp:
+                summary: Analizar dominio con MCP (Kafka + IPs resueltas)
+                value:
+                  observable: "malicious-domain.ru"
+                  tlp: "AMBER"
+                  wait: false
+                  mcp: true
+              hash_analyzers:
+                summary: Analizar hash con analyzers específicos
+                value:
+                  observable: "44d88612fea8a8f36de82e1278abb02f"
+                  analyzers: ["VirusTotal_v3_Get_Observable", "MalwareBazaar_Get_Observable"]
+                  tlp: "GREEN"
+                  wait: true
+      responses:
+        "200":
+          description: Resultado del análisis o job_id para polling
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+  /analyze/submit:
+    get:
+      tags: [analyze]
+      summary: Enviar análisis sin esperar resultado
+      description: |
+        Inicia el análisis y devuelve inmediatamente el `job_id`.
+        Equivale a llamar a `/analyze?wait=false&mcp=false`.
+        Diseñado para flujos de polling manual.
+      operationId: analyzeSubmit
+      parameters:
+        - name: observable
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "https://phishing-site.example"
+        - name: analyzers
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+        - name: connectors
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+        - name: tlp
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CLEAR, GREEN, AMBER, RED]
+            default: CLEAR
+      responses:
+        "200":
+          description: Job iniciado — usar job_id para polling
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+              example:
+                job_id: 42
+                status: "accepted"
+                result: null
+                stix_bundle: null
+                resolved_ips: null
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+  /analyze/batch:
+    post:
+      tags: [analyze]
+      summary: Análisis concurrente de múltiples observables
+      description: |
+        Envía todos los observables en paralelo (limitado por `MAX_CONCURRENCY`).
+        Si `wait=true`, espera el resultado completo de cada uno.
+      operationId: analyzeBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchRequest"
+            example:
+              observables:
+                - "8.8.8.8"
+                - "1.1.1.1"
+                - "44d88612fea8a8f36de82e1278abb02f"
+              analyzers: []
+              tlp: "CLEAR"
+              wait: false
+      responses:
+        "200":
+          description: Lista de resultados (uno por observable)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BatchResultItem"
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+  # ─── Jobs ──────────────────────────────────────────────────────────────
+  /job/{job_id}:
+    get:
+      tags: [jobs]
+      summary: Obtener metadatos de un job
+      description: Consulta el estado y datos completos de un job de Intel-Owl por su ID.
+      operationId: getJob
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 42
+      responses:
+        "200":
+          description: Datos del job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobRaw"
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+  /job/{job_id}/result:
+    get:
+      tags: [jobs]
+      summary: Obtener resultado final de un job (con STIX)
+      description: |
+        Consulta el job y devuelve la respuesta estructurada. Si el job aún no
+        ha terminado, devuelve `status` sin `result`. Si está en estado terminal,
+        incluye el resultado completo y, si `STIX_OUTPUT=true`, el bundle STIX 2.1.
+
+        Estados terminales: `reported_without_fails`, `reported_with_fails`,
+        `failed`, `killed`.
+      operationId: getJobResult
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 42
+      responses:
+        "200":
+          description: Estado del job (con resultado si está terminado)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+              examples:
+                pending:
+                  summary: Job en curso
+                  value:
+                    job_id: 42
+                    status: "running"
+                    result: null
+                    stix_bundle: null
+                    resolved_ips: null
+                completed:
+                  summary: Job terminado
+                  value:
+                    job_id: 42
+                    status: "reported_without_fails"
+                    result:
+                      id: 42
+                      observable_name: "8.8.8.8"
+                      observable_classification: "ip"
+                      status: "reported_without_fails"
+                      analyzer_reports: []
+                    stix_bundle:
+                      type: "bundle"
+                      id: "bundle--..."
+                      objects: []
+                    resolved_ips: null
+        "502":
+          $ref: "#/components/responses/IntelOwlUnavailable"
+
+# ──────────────────────────────────────────────────────────────────────────
+# Components
+# ──────────────────────────────────────────────────────────────────────────
+components:
+
+  responses:
+    IntelOwlUnavailable:
+      description: Intel-Owl o pyintelowl no disponible
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorDetail"
+
+  schemas:
+
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+          example: "Intel-Owl client exception: connection refused"
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: intelowl-client
+
+    AnalyzerHealthResponse:
+      type: object
+      properties:
+        analyzer:
+          type: string
+          example: "VirusTotal_v3_Get_Observable"
+        healthy:
+          type: boolean
+          example: true
+
+    AnalysisRequest:
+      type: object
+      required: [observable]
+      properties:
+        observable:
+          type: string
+          description: IP, dominio, hash, URL u observable genérico
+          example: "185.220.101.45"
+        analyzers:
+          type: array
+          items:
+            type: string
+          default: []
+          description: Lista de analyzers. Vacío = playbook automático según tipo
+        connectors:
+          type: array
+          items:
+            type: string
+          default: []
+        tlp:
+          type: string
+          enum: [CLEAR, GREEN, AMBER, RED]
+          default: CLEAR
+          description: Traffic Light Protocol
+        wait:
+          type: boolean
+          default: false
+          description: Si true, espera polling hasta estado terminal y devuelve resultado
+        mcp:
+          type: boolean
+          default: false
+          description: |
+            Si true: espera resultado, analiza IPs resueltas (para dominios/URLs),
+            publica en Kafka y devuelve STIX con bundle unificado
+
+    BatchRequest:
+      type: object
+      required: [observables]
+      properties:
+        observables:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          example: ["8.8.8.8", "1.1.1.1"]
+        analyzers:
+          type: array
+          items:
+            type: string
+          default: []
+        tlp:
+          type: string
+          enum: [CLEAR, GREEN, AMBER, RED]
+          default: CLEAR
+        wait:
+          type: boolean
+          default: false
+
+    AnalysisResponse:
+      type: object
+      properties:
+        job_id:
+          type: integer
+          nullable: true
+          example: 42
+        status:
+          type: string
+          example: reported_without_fails
+          description: |
+            Estados posibles: accepted, running, reported_without_fails,
+            reported_with_fails, failed, killed, unknown
+        result:
+          type: object
+          nullable: true
+          description: Resultado completo del job de Intel-Owl
+          additionalProperties: true
+        stix_bundle:
+          type: object
+          nullable: true
+          description: Bundle STIX 2.1 generado a partir del resultado
+          properties:
+            type:
+              type: string
+              example: bundle
+            id:
+              type: string
+              example: "bundle--uuid4"
+            objects:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+        resolved_ips:
+          type: array
+          nullable: true
+          description: IPs resueltas desde dominios/URLs (solo con mcp=true)
+          items:
+            $ref: "#/components/schemas/ResolvedIpGeo"
+
+    ResolvedIpGeo:
+      type: object
+      description: Datos geográficos de una IP resuelta
+      properties:
+        ip:
+          type: string
+          example: "192.168.1.1"
+        lat:
+          type: number
+          format: float
+          nullable: true
+        lng:
+          type: number
+          format: float
+          nullable: true
+        country_code:
+          type: string
+          nullable: true
+          example: "DE"
+        country:
+          type: string
+          nullable: true
+          example: "Germany"
+        isp:
+          type: string
+          nullable: true
+          example: "Hetzner Online GmbH"
+        asn:
+          type: integer
+          nullable: true
+          example: 24940
+
+    BatchResultItem:
+      type: object
+      description: Resultado de un observable en un análisis por lotes
+      properties:
+        observable:
+          type: string
+          example: "8.8.8.8"
+        error:
+          type: string
+          nullable: true
+          description: Presente solo si el análisis falló para este observable
+      additionalProperties: true
+
+    JobRaw:
+      type: object
+      description: Datos crudos devueltos por la API de Intel-Owl para un job
+      properties:
+        id:
+          type: integer
+          example: 42
+        observable_name:
+          type: string
+          example: "8.8.8.8"
+        observable_classification:
+          type: string
+          enum: [ip, domain, url, hash, generic]
+          example: ip
+        status:
+          type: string
+          example: reported_without_fails
+        received_request_time:
+          type: string
+          format: date-time
+        finished_analysis_time:
+          type: string
+          format: date-time
+          nullable: true
+        tlp:
+          type: string
+          example: CLEAR
+        analyzer_reports:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyzerReport"
+      additionalProperties: true
+
+    AnalyzerReport:
+      type: object
+      description: Resultado de un analyzer individual dentro de un job
+      properties:
+        name:
+          type: string
+          example: "VirusTotal_v3_Get_Observable"
+        status:
+          type: string
+          enum: [SUCCESS, FAILED, KILLED, RUNNING]
+          example: SUCCESS
+        process_time:
+          type: number
+          format: float
+          nullable: true
+          example: 1.23
+        report:
+          type: object
+          nullable: true
+          additionalProperties: true
+      additionalProperties: true

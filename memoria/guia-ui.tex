@@ -1,0 +1,126 @@
+% Guía rápida de la interfaz de Skyfall-CTI para analistas
+% Compilar: latexmk -xelatex -shell-escape -interaction=nonstopmode guia-ui.tex
+\documentclass[10pt]{article}
+
+\usepackage[a4paper,margin=1.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\definecolor{accent}{HTML}{D7002E}
+\definecolor{ink}{HTML}{111111}
+\definecolor{soft}{HTML}{555555}
+
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent}
+
+% --- estilo de secciones compacto ---
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{1.0ex}{0.5ex}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\renewcommand{\arraystretch}{1.15}
+
+% caja de "cómo se usa" (sin paquetes extra)
+\newsavebox{\tipbox}
+\newenvironment{tip}
+  {\par\smallskip\begin{lrbox}{\tipbox}\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2pt}\small}
+  {\end{minipage}\end{lrbox}\noindent\fcolorbox{accent}{accent!7}{\usebox{\tipbox}}\par\smallskip}
+
+% figura inline para multicol (sin float)
+\newcommand{\shot}[2]{%
+  \begin{center}\fboxsep=0pt\fcolorbox{soft!40}{white}{\includegraphics[width=\linewidth]{#1}}\end{center}%
+  {\footnotesize\color{soft}\textit{#2}}\par\vspace{0.3em}}
+
+\pagestyle{empty}
+
+\begin{document}
+
+% ───────────────────────── Cabecera ─────────────────────────
+{\color{accent}\rule{\textwidth}{2pt}}\\[2pt]
+{\Huge\bfseries Skyfall\textcolor{accent}{-}CTI}\hfill{\large\bfseries\color{soft}Guía rápida del analista}\\[2pt]
+{\color{accent}\rule{\textwidth}{0.8pt}}
+
+\vspace{0.4em}
+{\small Plataforma local de inteligencia de amenazas sobre grafo. Esta guía resume cómo investigar observables, consultar el grafo en lenguaje natural y explorar el conocimiento acumulado. Acceso vía navegador; todas las acciones son de \emph{solo lectura} salvo el constructor STIX Forge. La primera página cubre las tareas más habituales; las siguientes, la exploración del grafo.}
+
+\vspace{0.6em}
+
+% ═════════════════ PÁGINA 1 — CASOS DE USO PRINCIPALES ═════════════════
+\begin{multicols}{2}
+
+\section{Analizar una dirección IP}
+\begin{tip}
+\textbf{Cómo:} pega la IP y pulsa \textsc{analyze}.\\
+\textbf{Resultado:} \emph{Skyfall Risk Score}, veredicto de cada analizador, geolocalización y relaciones del grafo.
+\end{tip}
+Se enriquece en paralelo con varias fuentes (VirusTotal, AbuseIPDB, CrowdSec, Shodan…), se persiste como objetos STIX y se correlaciona con campañas, actores y técnicas conocidos.
+\shot{img/ui-analyze-ip}{Análisis de \texttt{45.61.62.104} con Risk Score 100/100.}
+
+\section{Analizar un dominio}
+Igual que una IP, pero el sistema \textbf{resuelve y analiza automáticamente} las IP asociadas, creando relaciones \texttt{RESOLVES\_TO}. Un dominio nuevo queda así enlazado con infraestructura ya documentada sin intervención manual.
+\shot{img/AnalysisDomain2}{Dominio analizado con su infraestructura resuelta.}
+
+\section{Analizar un hash de malware}
+Pega el hash (MD5/SHA-256). El resultado permite navegar desde la muestra hasta la \textbf{familia de malware}, sus \textbf{técnicas} ATT\&CK y los \textbf{grupos} que la han utilizado.
+\shot{img/ui-analyze-hash}{Hash analizado con correlación de familia de malware.}
+
+\section{Consulta en lenguaje natural \texttt{/chat}}
+\begin{tip}
+\textbf{Cómo:} escribe una pregunta libre; el grafo se consulta vía MCP y se responde con contexto, sin saber Cypher.
+\end{tip}
+Admite consultas complejas (correlación de indicadores, TTPs, mitigaciones o planes de parcheo). La respuesta llega en un único turno.
+\shot{img/ui-chat}{Consulta sobre un incidente y su respuesta estructurada.}
+
+\end{multicols}
+\clearpage
+
+% ═════════════════ PÁGINAS 2–3 — EXPLORAR EL GRAFO ═════════════════
+{\color{accent}\rule{\textwidth}{0.8pt}}\\[2pt]
+{\large\bfseries\color{soft}Explorar el conocimiento del grafo}
+\vspace{0.4em}
+
+\begin{multicols}{2}
+
+\section{Cuadros de mando \texttt{/dashboards}}
+Panorámica del grafo: mapa mundial de origen de los IOCs, conjuntos de intrusión (grupos APT), técnicas ATT\&CK, CVEs/KEVs, familias de malware y estado global (nodos, relaciones y cobertura semántica). Desde el mapa puede lanzarse el análisis de un indicador.
+\shot{img/dashboardsNodes}{Estado del grafo: nodos, relaciones y cobertura.}
+
+\section{Explorador del grafo \texttt{/explore}}
+Vista interactiva en 3D para recorrer nodos y relaciones, filtrar por tipo y saltar de un indicador a las campañas, actores o vulnerabilidades conectados.
+\shot{img/ui-explore}{Exploración visual del grafo de conocimiento.}
+
+\section{Crear entidades: STIX Forge \texttt{/build}}
+Único módulo de \emph{escritura}. Construye visualmente un \textit{bundle} STIX~2.1 (indicadores, malware, campañas, actores, técnicas…) y sus relaciones, lo valida e ingiere en el grafo, donde se correlaciona con lo existente.
+\shot{img/forgeExample}{Constructor visual de objetos y relaciones STIX.}
+
+\section{El grafo en 3D: ejemplos reales}
+Cada nodo es navegable y muestra sus vecinos directos. Algunos ejemplos sobre datos reales de la base de datos:
+\shot{img/IPexample}{Una IP y sus vínculos con campañas y actores.}
+\shot{img/CVEexample}{Una vulnerabilidad (CVE/KEV) y el software afectado.}
+\shot{img/APTexample}{Un grupo APT con sus campañas y técnicas asociadas.}
+\shot{img/CampaignExample}{Una campaña y los indicadores que la componen.}
+\shot{img/TechniqueExample}{Una técnica ATT\&CK con sus mitigaciones.}
+
+\end{multicols}
+
+% ───────────────────────── Resumen de casos de uso ─────────────────────────
+{\color{accent}\rule{\textwidth}{0.8pt}}
+\section{Resumen de casos de uso}
+\vspace{-0.3em}
+{\small
+\begin{tabular}{@{}p{0.20\textwidth}p{0.30\textwidth}p{0.42\textwidth}@{}}
+\textbf{Caso de uso} & \textbf{Entrada} & \textbf{Qué obtiene el analista} \\
+\hline
+Analizar una IP & Dirección IP & Risk Score, reputación multi-fuente, geolocalización y relaciones. \\
+Analizar un dominio & Nombre de dominio & Lo anterior + IPs resueltas y correlación de infraestructura. \\
+Analizar un hash & MD5 / SHA-256 & Familia de malware, técnicas ATT\&CK y grupos asociados. \\
+Consultar el grafo & Pregunta en lenguaje natural & Respuesta contextual vía MCP (correlación, TTPs, mitigaciones, parcheo). \\
+Crear entidades & Objetos STIX en el editor visual & \textit{Bundle} ingerido y correlacionado en el grafo (STIX Forge). \\
+\end{tabular}}
+
+\vfill
+{\footnotesize\color{soft}Skyfall-CTI · Guía de uso de la interfaz · junio de 2026}
+
+\end{document}

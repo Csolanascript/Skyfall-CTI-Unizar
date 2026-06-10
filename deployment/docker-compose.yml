@@ -1,0 +1,799 @@
+# ============================================================================
+#  SKYFALL-CTI  —  Plataforma CTI Proactiva y Multidimensional
+#  Docker Compose · Entorno de desarrollo
+# ============================================================================
+
+networks:
+  skyfall_public:
+    driver: bridge
+  skyfall_backbone:
+    internal: true # Aísla las bases de datos del exterior
+
+services:
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  1. INFRAESTRUCTURA DE MENSAJERÍA (KAFKA)
+  # ═══════════════════════════════════════════════════════════════════════════
+  kafka:
+    image: confluentinc/cp-kafka:8.0.0
+    container_name: skyfall-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # --- Configuración de Nodo KRaft ---
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID}
+
+      # --- Listeners ---
+      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,PLAINTEXT_HOST://0.0.0.0:9092'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+
+      # --- Optimización para Desarrollo ---
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: '/var/lib/kafka/data'
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: skyfall-kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: skyfall
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      - kafka
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  2. PERSISTENCIA HÍBRIDA
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # --- Elasticsearch: búsqueda semántica, logs, OSINT crudo ----
+  # elasticsearch:
+  #   image: docker.elastic.co/elasticsearch/elasticsearch:9.3.1
+  #   container_name: deployment-elasticsearch-1
+  #   environment:
+  #     discovery.type: single-node
+  #     xpack.security.enabled: "true"
+  #     xpack.security.http.ssl.enabled: "false"
+  #     ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+  #     ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+  #   ports:
+  #     - "9200:9200"
+  #   volumes:
+  #     - es_data:/usr/share/elasticsearch/data
+  #   networks:
+  #     - skyfall_backbone
+
+  # --- Neo4j: Knowledge Graph STIX 2.1 ---
+  neo4j:
+    image: neo4j:2026.04-enterprise
+    container_name: deployment-neo4j-1
+    ports:
+      - "7474:7474" # HTTP Browser
+      - "7687:7687" # Bolt / Bloomcomo
+    env_file:
+      - .env
+    environment:
+      NEO4J_AUTH: ${NEO4J_AUTH}
+      NEO4J_ACCEPT_LICENSE_AGREEMENT: ${NEO4J_ACCEPT_LICENSE_AGREEMENT}
+      NEO4J_PLUGINS: ${NEO4J_PLUGINS}
+      NEO4J_server_bolt_advertised__address: ${NEO4J_server_bolt_advertised__address}
+      NEO4J_server_bolt_listen__address: ${NEO4J_server_bolt_listen__address}
+      NEO4J_server_ssl_policy_bolt_enabled: ${NEO4J_server_ssl_policy_bolt_enabled}
+      NEO4J_server_config_strict__validation_enabled: ${NEO4J_server_config_strict__validation_enabled}
+    volumes:
+      - neo4j_data:/data
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  3. ORQUESTACIÓN NO-CODE  —  n8n
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # Instancia n8n → Pipeline OSINT / Social:
+  #   F4: Consolidación newsletters + detección campañas (LLM)
+  #   F5: Enriquecimiento campañas/IoCs → STIX 2.1 (newsletters)
+  #   F6: Síntesis inteligencia Grok/xAI sobre X
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    ports:
+      - "5679:5678"
+    env_file:
+      - .env
+    environment:
+      GENERIC_TIMEZONE: Europe/Madrid
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-}
+      N8N_DEFAULT_USER_EMAIL: ${N8N_DEFAULT_USER_EMAIL}
+      N8N_DEFAULT_USER_PASSWORD: ${N8N_DEFAULT_USER_PASSWORD}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_KAFKA_BROKER: kafka:29092
+      INTELOWL_URL: http://intelowl:8001
+      INTELOWL_API_KEY: ${INTELOWL_API_KEY}
+      GROK_API_KEY: ${GROK_API_KEY}
+      GROK_API_URL: https://api.x.ai/v1
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - kafka
+    networks:
+      - skyfall_public
+      - skyfall_backbone
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  4. PRODUCTORES PROGRAMÁTICOS (PYTHON)
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # GitHub CTI Dataset Fetcher → direct Neo4j ingest (optional webhook)
+  telegram-crawler:
+    build: ../services/telegram-crawler
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: "1"
+      STIX_SOURCE_NAME: ${STIX_SOURCE_NAME}
+      STIX_IDENTITY_NAME: ${STIX_IDENTITY_NAME}
+      STIX_IDENTITY_SEED: ${STIX_IDENTITY_SEED}
+      DIRECT_NEO4J: "true"
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+    volumes:
+      - telegram_sessions:/app/sessions
+    depends_on:
+      - n8n
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # MITRE ATT&CK Ingestor: descarga Enterprise/Mobile/ICS ATT&CK desde GitHub,
+  # valida con stix2.MemoryStore y produce ~18 400 objetos STIX 2.1 en Kafka.
+  # Se ejecuta una sola vez al arrancar (restart: "no").
+  mitre-ingestor:
+    build: ../services/mitre-ingestor
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: "1"
+      RUN_MITRE_INGESTOR: ${RUN_MITRE_INGESTOR}
+      MITRE_DOMAINS: "enterprise-attack,mobile-attack,ics-attack"
+      OTX_API_KEY: ${OTX_API_KEY}
+      OTX_MAX_PULSES: "10"
+      OTX_POLL_HOURS: "1"
+      KAFKA_BROKER: kafka:29092
+      KAFKA_TOPIC_OTX: enrichment.results
+    volumes:
+      - mitre_staging:/data
+    depends_on:
+      - kafka
+      - neo4j
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+    restart: unless-stopped
+
+  # Dumps Crawler: scraping de IP/hashes desde GitHub → Kafka topic: stix.dumps
+  # Pipeline completo en Python: descarga, parseo, enriquecimiento (Intel-Owl)
+  # y transformación a STIX 2.1 sin pasar por n8n
+  dumps-crawler:
+    build: ../services/dumps-crawler
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: "1"
+      KAFKA_BROKER: kafka:29092
+      KAFKA_TOPIC: stix.dumps
+      INTELOWL_URL: http://intelowl:8001
+      INTELOWL_API_KEY: ${INTELOWL_API_KEY}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      SCRAPE_INTERVAL_SECONDS: "3600"
+    depends_on:
+      - kafka
+      - intelowl
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  5. PROCESAMIENTO Y ENRIQUECIMIENTO
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # ── KEVin: API de CISA KEV + NVD/MITRE (synfinner/KEVin) ───────────
+  #  Requiere MongoDB.  Puerto interno 8444.
+  kevin-mongo:
+    image: mongo:7
+    container_name: skyfall-kevin-mongo
+    volumes:
+      - kevin_mongo_data:/data/db
+    networks:
+      - skyfall_backbone
+  kevin-redis:
+    image: redis:7-alpine
+    container_name: kevin-redis
+    networks:
+      - skyfall_backbone
+    restart: unless-stopped
+
+  kevin-api:
+    build:
+      context: ../services/kevin-api
+      dockerfile: Dockerfile
+    container_name: KEVin
+    ports:
+      - "8001:8444"
+    env_file:
+      - .env
+    depends_on:
+      - kevin-mongo
+      - kevin-redis
+    restart: unless-stopped
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # ── Intel-Owl v6.5.1: despliegue stock siguiendo la guía oficial ────────
+  #  https://intelowlproject.github.io/docs/IntelOwl/installation/
+  #  Equivalente a:  ./start prod up
+  #  Compose files oficiales replicados:
+  #    docker/default.yml + postgres.override.yml + redis.override.yml
+  #  Contenedores: uwsgi · daphne · celery_beat · celery_worker_default
+  #                + postgres + redis  (nginx omitido: API directa en :8001)
+  # ────────────────────────────────────────────────────────────────────────
+
+  # --- Intel-Owl: PostgreSQL 16 (igual que postgres.override.yml) ---
+  intelowl-db:
+    image: library/postgres:16-alpine
+    volumes:
+      - intelowl_pg_data:/var/lib/postgresql/data/
+    environment:
+      POSTGRES_USER: intelowl
+      POSTGRES_PASSWORD: ${INTELOWL_DB_PASSWORD}
+      POSTGRES_DB: intel_owl_db
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 5s
+      timeout: 2s
+      retries: 6
+      start_period: 3s
+    networks:
+      - skyfall_backbone
+
+  # --- Intel-Owl: Redis 7 (igual que redis.override.yml) ---
+  intelowl-redis:
+    image: library/redis:7-alpine
+    expose:
+      - "6379"
+    healthcheck:
+      test: [ "CMD-SHELL", "redis-cli -h 127.0.0.1 ping | grep PONG" ]
+      interval: 5s
+      timeout: 2s
+      retries: 6
+      start_period: 3s
+    networks:
+      - skyfall_backbone
+
+  # --- Intel-Owl: uWSGI / Django API  (nombre "intelowl" para compat) ---
+  #  En modo DEBUG+TEST_SERVER arranca con `manage.py runserver` y crea
+  #  automáticamente un superusuario admin / admin.
+  intelowl:
+    image: intelowlproject/intelowl:v6.5.1
+    entrypoint:
+      - ./docker/entrypoints/uwsgi.sh
+    ports:
+      - "8002:8001"
+    expose:
+      - "8001"
+    environment:
+      # ── Secrets / DB ──
+      &intelowl-env
+      DJANGO_SECRET: ${INTELOWL_DJANGO_SECRET}
+      DB_HOST: intelowl-db
+      DB_PORT: "5432"
+      DB_USER: intelowl
+      DB_PASSWORD: ${INTELOWL_DB_PASSWORD}
+      DB_NAME: intel_owl_db
+      DB_SSL: "False"
+      # ── Broker / WebSockets (Redis) ──
+      BROKER_URL: "redis://intelowl-redis:6379/1"
+      WEBSOCKETS_URL: "redis://intelowl-redis:6379/0"
+      # ── App ──
+      DJANGO_TEST_SERVER: "True"
+      DEBUG: "True"
+      STAGE: "local"
+      HTTPS_ENABLED: "not_enabled"
+      LOCAL_STORAGE: "True"
+      INTELOWL_WEB_CLIENT_DOMAIN: localhost
+    volumes:
+      - intelowl_generic_logs:/var/log/intel_owl
+      - intelowl_static_content:/opt/deploy/intel_owl/static
+      - intelowl_shared_files:/opt/deploy/files_required
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8001 || exit 1" ]
+      interval: 5s
+      timeout: 2s
+      start_period: 300s
+      retries: 2
+    depends_on:
+      intelowl-db:
+        condition: service_healthy
+      intelowl-redis:
+        condition: service_healthy
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # --- Intel-Owl: Daphne (ASGI · WebSockets) ---
+  intelowl-daphne:
+    image: intelowlproject/intelowl:v6.5.1
+    restart: unless-stopped
+    entrypoint:
+      - ./docker/entrypoints/daphne.sh
+    expose:
+      - "8011"
+    environment: *intelowl-env
+    volumes:
+      - intelowl_generic_logs:/var/log/intel_owl
+      - intelowl_shared_files:/opt/deploy/files_required
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8011 || exit 1" ]
+      interval: 5s
+      timeout: 2s
+      start_period: 2s
+      retries: 6
+    depends_on:
+      intelowl:
+        condition: service_healthy
+    networks:
+      - skyfall_backbone
+
+  # --- Intel-Owl: Celery Beat (scheduler periódico — playbooks, ingestors) ---
+  intelowl-celery-beat:
+    image: intelowlproject/intelowl:v6.5.1
+    restart: unless-stopped
+    entrypoint:
+      - ./docker/entrypoints/celery_beat.sh
+    environment: *intelowl-env
+    volumes:
+      - intelowl_generic_logs:/var/log/intel_owl
+      - intelowl_shared_files:/opt/deploy/files_required
+    depends_on:
+      intelowl:
+        condition: service_healthy
+    networks:
+      - skyfall_backbone
+
+  # --- Intel-Owl: Celery Worker Default (ejecutor de analizadores) ---
+  intelowl-celery-worker:
+    image: intelowlproject/intelowl:v6.5.1
+    restart: unless-stopped
+    stop_grace_period: 5s
+    deploy:
+      replicas: 1
+    entrypoint:
+      - ./docker/entrypoints/celery_default.sh
+    environment: *intelowl-env
+    volumes:
+      - intelowl_generic_logs:/var/log/intel_owl
+      - intelowl_shared_files:/opt/deploy/files_required
+    depends_on:
+      intelowl:
+        condition: service_healthy
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  5b. CLIENTE INTEL-OWL (PYTHON ASYNC)
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # Cliente asíncrono de alto rendimiento para enriquecimiento de
+  # observables (IPs, hashes, dominios, URLs) mediante Intel-Owl.
+  # Usa pyintelowl + asyncio + uvloop. Expone API HTTP y consume/produce Kafka.
+  intelowl-client:
+    build: ../services/intelowl-client
+    ports:
+      - "8004:8000"
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: "1"
+      INTELOWL_URL: http://intelowl:8001
+      INTELOWL_API_KEY: ${INTELOWL_API_KEY}
+      KAFKA_BROKER: kafka:29092
+      KAFKA_GROUP_ID: cg-intelowl-client
+      KAFKA_INPUT_TOPICS: enrichment.requests
+      KAFKA_OUTPUT_TOPIC: enrichment.results
+      MAX_CONCURRENCY: "10"
+      POLL_INTERVAL_SEC: "2"
+      POLL_TIMEOUT_SEC: "300"
+      ANALYZERS_DEFAULT: "BGP_Ranking,Classic_DNS,FireHol_IPList"
+      HASH_PLAYBOOK: "SkyfallCTIHashReputation"
+      STIX_OUTPUT: "true"
+      # Integración OpenCTI (push de resultados del análisis). Off por defecto.
+      OPENCTI_PUSH_ENABLED: ${OPENCTI_PUSH_ENABLED:-false}
+      OPENCTI_URL: ${OPENCTI_URL:-}
+      OPENCTI_TOKEN: ${OPENCTI_TOKEN:-}
+      OPENCTI_SSL_VERIFY: ${OPENCTI_SSL_VERIFY:-false}
+      OPENCTI_DRY_RUN: ${OPENCTI_DRY_RUN:-false}
+      OPENCTI_AUTHOR_NAME: ${OPENCTI_AUTHOR_NAME:-Skyfall IntelOwl}
+    depends_on:
+      - kafka
+      - intelowl
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+
+  # Feeds2STIX Runner: ejecuta processors y escribe bundles en outputs.
+  feeds2stix-runner:
+    build: ../services/feeds2stix-runner
+    environment:
+      PYTHONUNBUFFERED: "1"
+      FEEDS2STIX_REPO_DIR: /var/lib/feeds2stix/repo
+      FEEDS2STIX_GIT_URL: ${FEEDS2STIX_GIT_URL:-https://github.com/Csolanascript/feeds2stix}
+      FEEDS2STIX_GIT_BRANCH: ${FEEDS2STIX_GIT_BRANCH:-main}
+      FEEDS2STIX_GIT_PULL: "true"
+      FEEDS2STIX_OUTPUTS_DIR: /var/lib/feeds2stix/repo/outputs
+      FEEDS2STIX_PROCESSOR_GLOB: ${FEEDS2STIX_PROCESSOR_GLOB:-processors/**/*.py}
+      FEEDS2STIX_ENABLED: ${FEEDS2STIX_ENABLED:-false}
+      FEEDS2STIX_RUN_ONCE: ${FEEDS2STIX_RUN_ONCE:-false}
+      FEEDS2STIX_POLL_SECONDS: ${FEEDS2STIX_POLL_SECONDS:-21600}
+      FEEDS2STIX_ENABLE_CHECK_SECONDS: ${FEEDS2STIX_ENABLE_CHECK_SECONDS:-30}
+      FEEDS2STIX_INSTALL_REQUIREMENTS: "true"
+      FEEDS2STIX_INSTALL_TEST_REQUIREMENTS: "false"
+      FEEDS2STIX_PROCESSOR_TIMEOUT_SECONDS: ${FEEDS2STIX_PROCESSOR_TIMEOUT_SECONDS:-0}
+      FIRST_PROCESSOR_TIMEOUT_SECONDS: ${FIRST_PROCESSOR_TIMEOUT_SECONDS:-360}
+    volumes:
+      - feeds2stix_repo_cache:/var/lib/feeds2stix
+      - feeds2stix_outputs:/var/lib/feeds2stix/repo/outputs
+    networks:
+      - skyfall_public
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  6. CONSUMIDORES KAFKA  —  Workers Python
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # Consumer → Neo4j (inserción de nodos/relaciones STIX en el grafo)
+  consumer-neo4j:
+    build: ../services/consumer-neo4j
+    environment:
+      PYTHONUNBUFFERED: "1"
+      KAFKA_BROKER: kafka:29092
+      KAFKA_GROUP_ID: cg-neo4j
+      KAFKA_TOPICS: stix.cve,stix.osint,stix.telegram,stix.social,stix.dumps,stix.mitre,enrichment.results
+      KAFKA_MAX_POLL_INTERVAL_MS: "1800000"
+      BUNDLES_WATCH_DIR: /bootstrap/outputs
+      BUNDLES_WATCH_PATTERN: "*/bundles/*.json"
+      BUNDLES_WATCH_INTERVAL_SECONDS: "5"
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      CORRELATE: "true"
+    depends_on:
+      - kafka
+      - neo4j
+      - feeds2stix-runner
+    volumes:
+      - feeds2stix_outputs:/bootstrap/outputs:ro
+    networks:
+      - skyfall_backbone
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  7. PERSISTENCIA Y VISUALIZACIÓN (ELK STACK)
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # kibana:
+  #   image: docker.elastic.co/kibana/kibana:9.3.1
+  #   container_name: deployment-kibana-1
+  #   ports: ["5601:5601"]
+  #   environment:
+  #     ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+  #     I18N_LOCALE: "es-ES"
+  #     KIBANA_SETTING_XPACK_SECURITY_SAMESITECOOKIES: "none" 
+  #     ELASTICSEARCH_SERVICEACCOUNTTOKEN: ${ELASTICSEARCH_SERVICEACCOUNTTOKEN}
+  #     XPACK_SECURITY_ENCRYPTIONKEY: ${ELASTICSEARCH_SERVICEACCOUNTTOKEN}
+  #     XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY}
+  #     XPACK_REPORTING_ENCRYPTIONKEY: ${XPACK_REPORTING_ENCRYPTIONKEY}
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         memory: 1G  
+  #   depends_on:
+  #     - elasticsearch
+  #   networks:
+  #     - skyfall_backbone
+  #     - skyfall_public
+
+  # elastic-agent:
+  #   image: docker.elastic.co/elastic-agent/elastic-agent:9.3.1
+  #   container_name: skyfall-elastic-agent
+  #   restart: always
+  #   user: root 
+  #   environment:
+  #     - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+  #     - ELASTICSEARCH_USERNAME=elastic
+  #     - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD}
+  #     - ELASTICSEARCH_API_KEY= ${ELASTICSEARCH_API_KEY}
+
+  #   volumes:
+  #     - ./elastic-agent.yml:/usr/share/elastic-agent/elastic-agent.yml:ro
+  #     - mitre_staging:/app/mitre_staging:ro
+  #     - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  #   networks:
+  #     - skyfall_backbone
+  #     - skyfall_public
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  9. INTERFAZ DE ACCESO E INTELIGENCIA GENERATIVA
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # Skyfall API (FastAPI + Neo4j Driver)
+  # API principal para consulta del grafo CTI y estado de integraciones.
+  skyfall-api:
+    build: ../services/skyfall-api
+    ports:
+      - "8005:8000"
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: "1"
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      NEO4J_AUTOLOGIN_ENABLED: ${NEO4J_AUTOLOGIN_ENABLED:-true}
+      NEO4J_AUTOLOGIN_HOST: ${NEO4J_AUTOLOGIN_HOST:-bolt://localhost:7687}
+      NEO4J_AUTOLOGIN_PUBLIC_HOST: ${NEO4J_AUTOLOGIN_PUBLIC_HOST:-bolt://localhost:7687}
+      NEO4J_AUTOLOGIN_DATABASE: ${NEO4J_AUTOLOGIN_DATABASE:-neo4j}
+      NEO4J_AUTOLOGIN_TTL_SECONDS: ${NEO4J_AUTOLOGIN_TTL_SECONDS:-120}
+      NEO4J_AUTOLOGIN_MAX_ACTIVE_USERS: ${NEO4J_AUTOLOGIN_MAX_ACTIVE_USERS:-30}
+      INTELOWL_CLIENT_URL: http://intelowl-client:8000
+      INTELOWL_API_KEY: ${INTELOWL_API_KEY}
+      LM_STUDIO_BASE_URL: ${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
+      LM_STUDIO_EMBED_MODEL: ${LM_STUDIO_EMBED_MODEL:-text-embedding-qwen3-embedding-4b}
+      BIFROST_API_KEY: ${BIFROST_API_KEY:-}
+      LLM_CHAT_URL: ${LLM_CHAT_URL:-https://noapi.nologin.es/openai/v1/chat/completions}
+      LLM_CHAT_MODEL: ${LLM_CHAT_MODEL:-vllm/MiniMaxAI/MiniMax-M2.7}
+      LLM_EMBED_URL: ${LLM_EMBED_URL:-https://noapi.nologin.es/openai/v1/embeddings}
+      LLM_EMBED_MODEL: ${LLM_EMBED_MODEL:-vllm/Qwen/Qwen3-Embedding-8B}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-2560}
+      FORGE_API_TOKEN: ${FORGE_API_TOKEN:-}
+    depends_on:
+      - neo4j
+      - intelowl-client
+    networks:
+      - skyfall_public
+      - skyfall_backbone
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  8. RAG SERVICE  —  Vectorización (job manual, NUNCA arranca solo)
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  # Vectoriza nodos del grafo CTI (Technique, Malware, Vulnerability…).
+  # Es un job de un solo disparo, no un servicio permanente. Tres capas evitan
+  # que se ejecute por accidente:
+  #   1. profiles: ["embed"]  → un `docker compose up` normal lo ignora.
+  #   2. restart: "no"        → si lo lanzas y termina, no se reinicia.
+  #   3. command: [echo ...]  → si alguien hace `... --profile embed up`,
+  #                             solo imprime las instrucciones y sale.
+  # Para ejecutarlo de verdad hay que llamar `python main.py` explícitamente:
+  #
+  #   Vectorizar pendientes (incremental):
+  #     docker compose --profile embed run --rm rag-service python main.py
+  #
+  #   Revectorizar desde cero (obligatorio al cambiar de modelo):
+  #     docker compose --profile embed run --rm rag-service python main.py --revectorize
+  #
+  #   Recrear solo índices (cuando embeddings ya son correctos pero índices tienen dims distintas):
+  #     docker compose --profile embed run --rm rag-service python main.py --fix-indexes
+  #
+  # Proveedor de embeddings según BIFROST_API_KEY:
+  #   - sin BIFROST_API_KEY → LM Studio en el host (Qwen3-Embedding-4B, 2560 dims)
+  #   - con BIFROST_API_KEY → vLLM/Bifrost remoto (Qwen3-Embedding-8B, 4096 dims)
+  rag-service:
+    build: ../services/rag-service
+    container_name: skyfall-rag
+    profiles: ["embed"]
+    # Default command: no-op informativo. La vectorización solo se dispara
+    # cuando se invoca `python main.py` (con o sin --revectorize) vía `run`.
+    command:
+      - sh
+      - -c
+      - |
+        echo "[rag-service] Este servicio es un job manual, no se ejecuta solo."
+        echo "[rag-service] Para vectorizar:"
+        echo "    docker compose --profile embed run --rm rag-service python main.py"
+        echo "[rag-service] Para revectorizar (cambio de modelo):"
+        echo "    docker compose --profile embed run --rm rag-service python main.py --revectorize"
+        exit 0
+    environment:
+      PYTHONUNBUFFERED: "1"
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      LM_STUDIO_BASE_URL: ${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
+      LM_STUDIO_EMBED_MODEL: ${LM_STUDIO_EMBED_MODEL:-text-embedding-qwen3-embedding-4b}
+      BIFROST_API_KEY: ${BIFROST_API_KEY:-}
+      LLM_EMBED_URL: ${LLM_EMBED_URL:-https://noapi.nologin.es/openai/v1/embeddings}
+      LLM_EMBED_MODEL: ${LLM_EMBED_MODEL:-vllm/Qwen/Qwen3-Embedding-8B}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-2560}
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-25}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - neo4j
+    networks:
+      - skyfall_backbone
+      - skyfall_public
+    restart: "no"
+
+  # Skyfall UI (Next.js)
+  skyfall-ui:
+    build: ../services/skyfall-ui
+    expose:
+      - "3000"
+    env_file:
+      - .env
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost/api
+      NEXT_PUBLIC_NEO4J_BROWSER_CONNECTION_NAME: ${NEXT_PUBLIC_NEO4J_BROWSER_CONNECTION_NAME:-Skyfall Neo4j Read-Only}
+      NEXT_PUBLIC_NEO4J_BROWSER_URI: ${NEXT_PUBLIC_NEO4J_BROWSER_URI:-bolt://localhost:7687}
+      NEXT_PUBLIC_NEO4J_BROWSER_USER: ${NEXT_PUBLIC_NEO4J_BROWSER_USER:-skyfall_readonly}
+      NEXT_PUBLIC_NEO4J_BROWSER_DATABASE: ${NEXT_PUBLIC_NEO4J_BROWSER_DATABASE:-neo4j}
+      NODE_ENV: production
+      # Forge: internal URL so the Next.js proxy can reach skyfall-api inside Docker
+      SKYFALL_API_URL: http://skyfall-api:8000
+      FORGE_API_TOKEN: ${FORGE_API_TOKEN:-}
+    depends_on:
+      - skyfall-api
+    networks:
+      - skyfall_public
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  10. MCP BRIDGES  —  Exposición de MCPs locales a Bifrost corporativo
+  # ═══════════════════════════════════════════════════════════════════════════
+  #
+  #  Arquitectura:
+  #    [Bifrost corp] --HTTP+Bearer--> [mcp-gateway (Caddy) :9001/:9002 en host]
+  #                                          │  (red interna docker)
+  #                                          ▼
+  #                                    [mcp-neo4j-bridge    :9001]  → neo4j:7687
+  #                                    [mcp-intelowl-bridge :9002]  → intelowl-client:8000
+  #
+  #  mcp-proxy (sparfenyuk) envuelve cada MCP STDIO y lo expone como SSE.
+  #  Caddy valida el header `Authorization: Bearer <token>` antes de hacer
+  #  reverse proxy al bridge correspondiente. Los bridges NO se exponen al
+  #  host directamente: solo Caddy publica puertos.
+  #
+  #  Registrar en Bifrost corp (uno por cada uno):
+  #    name=neo4j_mcp              connection_type=sse
+  #    connection_string=http://<este-vps>:9001/sse
+  #    auth_type=headers     headers={"Authorization": "Bearer $MCP_NEO4J_TOKEN"}
+  #
+  #    name=intel_owl_skyfall_cti  connection_type=sse
+  #    connection_string=http://<este-vps>:9002/sse
+  #    auth_type=headers     headers={"Authorization": "Bearer $MCP_FETCH_TOKEN"}
+
+  # --- Puente MCP Neo4j (mcp-neo4j-cypher de Neo4j Labs, envuelto en SSE) ---
+  mcp-neo4j-bridge:
+    build: ../services/mcp-neo4j-bridge
+    container_name: skyfall-mcp-neo4j
+    environment:
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_USERNAME: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      NEO4J_DATABASE: neo4j
+    expose:
+      - "9001"
+    depends_on:
+      - neo4j
+    networks:
+      - skyfall_backbone
+    restart: unless-stopped
+
+  # --- Puente MCP IntelOwl (sustituye al fetch genérico, intel_owl_skyfall_cti en Bifrost) ---
+  mcp-intelowl-bridge:
+    build: ../services/mcp-intelowl-bridge
+    container_name: skyfall-mcp-intelowl
+    environment:
+      INTELOWL_CLIENT_URL: http://intelowl-client:8000
+      POLL_INTERVAL_SEC: "2.0"
+      POLL_TIMEOUT_SEC: "30.0"
+    expose:
+      - "9002"
+    depends_on:
+      - intelowl-client
+    networks:
+      - skyfall_backbone
+    restart: unless-stopped
+
+  # --- Gateway con auth Bearer y exposición al host ---
+  mcp-gateway:
+    image: caddy:2-alpine
+    container_name: skyfall-mcp-gateway
+    ports:
+      - "9001:9001"  # neo4j_mcp (Bearer-protected)
+      - "9002:9002"  # intel_owl_skyfall_cti (Bearer-protected)
+    environment:
+      MCP_NEO4J_TOKEN: ${MCP_NEO4J_TOKEN}
+      MCP_FETCH_TOKEN: ${MCP_FETCH_TOKEN}
+    volumes:
+      - ./mcp-gateway.Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - mcp-neo4j-bridge
+      - mcp-intelowl-bridge
+    networks:
+      - skyfall_public
+      - skyfall_backbone
+    restart: unless-stopped
+
+  # Nginx frontal: enruta / a skyfall-ui y /api a skyfall-api
+  nginx-reverse-proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx-reverse-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - skyfall-ui
+      - skyfall-api
+    networks:
+      - skyfall_public
+    restart: unless-stopped
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  VOLÚMENES PERSISTENTES
+# ═══════════════════════════════════════════════════════════════════════════
+volumes:
+  # es_data:
+  neo4j_data:
+    external: true
+    name: unizar_neo4j_data
+  n8n_data:
+    external: true
+    name: unizar_n8n_data
+  telegram_sessions:
+    external: true
+    name: unizar_telegram_sessions
+  intelowl_pg_data:
+    external: true
+    name: unizar_intelowl_pg_data
+  intelowl_generic_logs:
+    external: true
+    name: unizar_intelowl_generic_logs
+  intelowl_static_content:
+    external: true
+    name: unizar_intelowl_static_content
+  intelowl_shared_files:
+    external: true
+    name: unizar_intelowl_shared_files
+  kevin_mongo_data:
+    external: true
+    name: unizar_kevin_mongo_data
+  mitre_staging:
+    external: true
+    name: unizar_mitre_staging
+  kafka_data:
+    external: true
+    name: unizar_kafka_data
+  feeds2stix_repo_cache:
+    external: true
+    name: unizar_feeds2stix_repo_cache
+  feeds2stix_outputs:
+    external: true
+    name: unizar_feeds2stix_outputs

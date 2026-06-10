@@ -1,0 +1,156 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/api/stix/[...path]",
+      "regex": "^/api/stix/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPpath": "nxtPpath"
+      },
+      "namedRegex": "^/api/stix/(?<nxtPpath>.+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/build",
+      "regex": "^/build(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/build(?:/)?$"
+    },
+    {
+      "page": "/chat",
+      "regex": "^/chat(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/chat(?:/)?$"
+    },
+    {
+      "page": "/custom-dashboard",
+      "regex": "^/custom\\-dashboard(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/custom\\-dashboard(?:/)?$"
+    },
+    {
+      "page": "/dashboards",
+      "regex": "^/dashboards(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboards(?:/)?$"
+    },
+    {
+      "page": "/enter",
+      "regex": "^/enter(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/enter(?:/)?$"
+    },
+    {
+      "page": "/explore",
+      "regex": "^/explore(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore(?:/)?$"
+    },
+    {
+      "page": "/explore/graph",
+      "regex": "^/explore/graph(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/graph(?:/)?$"
+    },
+    {
+      "page": "/explore-hub",
+      "regex": "^/explore\\-hub(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore\\-hub(?:/)?$"
+    },
+    {
+      "page": "/explorer",
+      "regex": "^/explorer(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explorer(?:/)?$"
+    },
+    {
+      "page": "/intelowl/analyze-domain",
+      "regex": "^/intelowl/analyze\\-domain(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/intelowl/analyze\\-domain(?:/)?$"
+    },
+    {
+      "page": "/intelowl/analyze-hash",
+      "regex": "^/intelowl/analyze\\-hash(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/intelowl/analyze\\-hash(?:/)?$"
+    },
+    {
+      "page": "/intelowl/analyze-ip",
+      "regex": "^/intelowl/analyze\\-ip(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/intelowl/analyze\\-ip(?:/)?$"
+    },
+    {
+      "page": "/landing",
+      "regex": "^/landing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/landing(?:/)?$"
+    },
+    {
+      "page": "/news",
+      "regex": "^/news(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/news(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

@@ -1,0 +1,13 @@
+var R=require("../../chunks/ssr/[turbopack]_runtime.js")("server/app/chat/page.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0gg3oi~._.js")
+R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_0tk6zyu.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0_715rj._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__01i7tsd._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__04e-n6i._.js")
+R.c("server/chunks/ssr/node_modules_next_dist_client_components_0inhx6q._.js")
+R.c("server/chunks/ssr/node_modules_next_dist_client_components_builtin_forbidden_0ghu-f7.js")
+R.c("server/chunks/ssr/node_modules_next_dist_client_components_builtin_unauthorized_0cjv-23.js")
+R.c("server/chunks/ssr/node_modules_next_dist_client_components_builtin_global-error_0lgvd_..js")
+R.c("server/chunks/ssr/_next-internal_server_app_chat_page_actions_0ymiytn.js")
+R.m(21219)
+module.exports=R.m(21219).exports

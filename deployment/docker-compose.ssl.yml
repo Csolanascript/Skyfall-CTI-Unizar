@@ -1,0 +1,16 @@
+# SSL overlay for production environments.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.ssl.yml up -d
+#
+# Prerequisites: run gen-ssl.sh first to generate deployment/ssl/skyfall.{crt,key}
+
+services:
+  nginx-reverse-proxy:
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx-reverse-proxy-ssl.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+
+  skyfall-ui:
+    environment:
+      NEXT_PUBLIC_API_URL: https://localhost/api

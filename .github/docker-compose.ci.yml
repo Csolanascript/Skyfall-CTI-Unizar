@@ -1,0 +1,32 @@
+# ============================================================================
+#  SKYFALL-CTI — Docker Compose CI Override
+#  Reemplaza todos los volúmenes externos (external: true) por volúmenes
+#  locales anónimos para que el entorno CI no requiera pre-creación de volúmenes.
+#  Uso: docker compose -f docker-compose.yml -f ../.github/docker-compose.ci.yml up
+# ============================================================================
+
+volumes:
+  neo4j_data:
+    external: false
+  n8n_data:
+    external: false
+  telegram_sessions:
+    external: false
+  intelowl_pg_data:
+    external: false
+  intelowl_generic_logs:
+    external: false
+  intelowl_static_content:
+    external: false
+  intelowl_shared_files:
+    external: false
+  kevin_mongo_data:
+    external: false
+  mitre_staging:
+    external: false
+  kafka_data:
+    external: false
+  feeds2stix_repo_cache:
+    external: false
+  feeds2stix_outputs:
+    external: false

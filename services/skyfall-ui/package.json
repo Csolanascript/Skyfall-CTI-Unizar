@@ -1,0 +1,53 @@
+{
+  "name": "skyfall-ui",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "build:cf": "opennextjs-cloudflare build",
+    "deploy": "opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare preview",
+    "start": "next start -p 3000",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@paper-design/shaders-react": "^0.0.76",
+    "@radix-ui/react-slot": "^1.2.4",
+    "@tanstack/react-query": "latest",
+    "@tremor/react": "latest",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "latest",
+    "framer-motion": "latest",
+    "gsap": "^3.15.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "latest",
+    "next": "^16.2.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-force-graph-2d": "^1.29.1",
+    "react-force-graph-3d": "^1.29.1",
+    "react-globe.gl": "^2.37.1",
+    "react-leaflet": "^4.2.1",
+    "react-use-measure": "^2.1.7",
+    "tailwind-merge": "latest",
+    "three": "latest",
+    "three-spritetext": "^1.10.0",
+    "world-countries": "^5.1.0"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "^1.19.11",
+    "@tailwindcss/postcss": "latest",
+    "@types/leaflet": "^1.9.12",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/three": "^0.184.1",
+    "autoprefixer": "latest",
+    "postcss": "latest",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "wrangler": "^4.95.0"
+  }
+}

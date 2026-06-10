@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Skyfall CTI — {{ observable }}</title><style>
+      *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#1a1a2e;font-size:11pt;line-height:1.5;padding:2cm}
+      table{width:100%;border-collapse:collapse;margin-top:0.5em;font-size:10pt}th{background:#0a2342;color:#fff;padding:6px 8px;text-align:left;font-size:9pt}td{padding:5px 8px;border-bottom:1px solid #dde6f0}tr:nth-child(even){background:#f5f8fc}
+      @media print{body{padding:1cm}}
+    </style></head><body>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0a2342;padding-bottom:0.6em;margin-bottom:1.2em">
+        <div><h1 style="font-size:20pt;color:#0a2342;margin-bottom:0.1em">Skyfall CTI — Threat Analysis Report</h1>
+          <p style="font-size:9pt;color:#6a7a8a">Generated: {{ generated_at }} &nbsp;|&nbsp; TLP: {{ tlp }} &nbsp;|&nbsp; Mode: {{ mode }}</p></div>
+        <div style="text-align:right;font-size:9pt;color:#6a7a8a">Job ID: {{ job_id }}<br/>Status: {{ status }}</div>
+      </div>
+      <section style="margin-bottom:1.5em">
+        <h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">1. Risk Score</h2>
+        <div style="font-size:28pt;font-weight:800;color:{{ risk_color }};margin-bottom:0.2em">{{ risk_score }}/100</div>
+        <div style="width:100%;height:12px;background:#eef2f7;border-radius:6px;overflow:hidden;margin-bottom:0.6em"><div style="width:{{ risk_score }}%;height:100%;background:{{ risk_color }};border-radius:6px"></div></div>
+        <p style="margin-bottom:0.5em"><strong>Level:</strong> {{ risk_level }} &nbsp;|&nbsp; <strong>VT Engines:</strong> {{ vt_malicious }}/{{ vt_total }} malicious &nbsp;|&nbsp; <strong>Abuse Score:</strong> {{ abuse_score }}/100</p>
+        <ul style="padding-left:1.2em;font-size:10pt">{% for reason in risk_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+      </section>
+      {% if has_geo %}
+      <section style="margin-bottom:1.5em"><h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">Geolocation Map</h2>
+          <p style="font-size:10pt;margin:0 0 0.5em"><strong>Coordinates:</strong> {{ latitude }}, {{ longitude }} &nbsp;|&nbsp; <strong>Country:</strong> {{ country_code }} &nbsp;|&nbsp; <strong>City:</strong> {{ geo_city }}</p>
+          <p style="font-size:10pt;margin:0 0 0.5em"><strong>ISP:</strong> {{ isp }} &nbsp;|&nbsp; <strong>ASN:</strong> {{ asn }}</p>
+          <img src="https://staticmap.openstreetmap.de/staticmap.php?center={{ latitude }},{{ longitude }}&zoom=6&size=600x280&markers={{ latitude }},{{ longitude }},red-pushpin" style="width:100%;border:1px solid #cdd;border-radius:4px" />
+        </section>
+      {% else %}
+      <section style="margin-bottom:1.5em"><h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">Geolocation Map</h2><p style="color:#888">Location coordinates not available for this observable.</p></section>
+      {% endif %}
+      {% if show_screenshots %}
+      <section style="margin-bottom:1.5em"><h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">Visual Evidence (Urlscan Screenshots)</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:1em">{% for shot in screenshots %}<figure style="flex:0 0 48%;margin:0"><img src="{{ shot }}" style="width:100%;border:1px solid #cdd;border-radius:4px" /><figcaption style="font-size:9pt;color:#666;text-align:center;margin-top:0.2em">Screenshot {{ loop.index }}</figcaption></figure>{% endfor %}</div></section>
+      {% endif %}
+      <section style="margin-bottom:1.5em">
+        <h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">2. Investigation Links</h2>
+        {% if investigation_links %}
+          {% for link in investigation_links %}<div style="border-bottom:1px solid #edf2f7;padding:0.4em 0">
+            <strong>{{ link.label }}</strong> <span style="background:#dde6f0;color:#1a2a42;border-radius:999px;padding:1px 7px;font-size:8pt">{{ link.source }}</span><br/>
+            <a href="{{ link.href }}" style="color:#1a6cbd;word-break:break-all;font-size:10pt">{{ link.href }}</a>
+          </div>{% endfor %}
+        {% else %}
+          <p style="color:#888">No investigation links returned.</p>
+        {% endif %}
+      </section>
+      <section style="margin-bottom:1.5em">
+        <h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">3. Analyzer Conclusions</h2>
+        <table><thead><tr><th>Analyzer</th><th>Detected</th><th>Duration</th></tr></thead><tbody>{% if analyzer_rows %}{% for row in analyzer_rows %}<tr><td>{{ row.name }}</td><td style="color:{{ row.verdict_color }};font-weight:700">{{ row.verdict }}</td><td>{{ row.duration }}</td></tr>{% endfor %}{% else %}<tr><td colspan="3">No analyzer data.</td></tr>{% endif %}</tbody></table>
+      </section>
+      <section style="margin-bottom:1.5em">
+        <h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">4. STIX Sightings Timeline</h2>
+        {% if stix_sightings %}
+          {% for sighting in stix_sightings %}<div style="border-left:3px solid #4ab3ff;padding:0.4em 0.8em;margin-bottom:0.8em">
+            <div style="display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:0.2em">
+              <span style="background:#dde6f0;color:#1a2a42;border-radius:999px;padding:1px 7px;font-size:8pt">{{ sighting.source }}</span>
+              {% if sighting.reputation %}<span style="border-radius:999px;padding:1px 7px;font-size:8pt;{{ sighting.reputation_style }}">{{ sighting.reputation }}</span>{% endif %}
+              <span style="color:#6a7a8a;font-size:9pt">{{ sighting.count }} events against {{ target_label }}</span>
+            </div>
+            <p style="margin:0;font-size:10pt">{{ sighting.description }}</p>
+            {% if sighting.first_seen %}<small style="color:#888">First: {{ sighting.first_seen }}</small>{% endif %}
+            {% if sighting.last_seen %}<small style="color:#888"> | Last: {{ sighting.last_seen }}</small>{% endif %}
+          </div>{% endfor %}
+        {% else %}
+          <p style="color:#888">No STIX sightings available.</p>
+        {% endif %}
+      </section>
+      <section style="margin-bottom:1.5em">
+        <h2 style="font-size:13pt;color:#0a2342;border-bottom:2px solid #e1eaf5;padding-bottom:0.3em;margin-bottom:0.8em">5. Analyst Notes</h2>
+        {% if stix_notes %}
+          {% for note in stix_notes %}<div style="border:1px solid #dde6f0;border-radius:4px;padding:0.6em;margin-bottom:0.6em">
+            <h4 style="margin:0 0 0.3em;font-size:10pt">{{ note.abstract }} <span style="background:#dde6f0;color:#1a2a42;border-radius:999px;padding:1px 7px;font-size:8pt">{{ note.source }}</span></h4>
+            <p style="font-size:9pt;margin:0 0 0.4em;color:#1a6cbd;font-weight:600">Target: {{ target_label }}</p>
+            <pre style="white-space:pre-wrap;font-family:monospace;font-size:9pt;color:#2c3e50;margin:0">{{ note.content }}</pre>
+          </div>{% endfor %}
+        {% else %}
+          <p style="color:#888">No analyst notes returned.</p>
+        {% endif %}
+      </section>
+    </body></html>

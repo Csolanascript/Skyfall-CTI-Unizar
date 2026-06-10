@@ -1,0 +1,1354 @@
+openapi: "3.1.0"
+
+info:
+  title: Skyfall API
+  version: "1.0.0"
+  description: |
+    API principal de Skyfall CTI. Proporciona acceso al grafo Neo4j,
+    proxy hacia el cliente IntelOwl, puntuación de riesgo CTI y
+    generación de informes PDF.
+
+servers:
+  - url: http://localhost:8000
+    description: Local (docker-compose)
+  - url: http://localhost/api
+    description: Nginx proxy (producción)
+
+tags:
+  - name: health
+    description: Estado del servicio
+  - name: graph
+    description: Consultas y exploración del grafo Neo4j
+  - name: intelowl
+    description: Proxy hacia el servicio intelowl-client
+  - name: risk
+    description: Puntuación de riesgo CTI (Skyfall Risk Matrix v1.0)
+  - name: report
+    description: Generación de informes PDF
+  - name: chat
+    description: Proxy LLM hacia LM Studio
+  - name: dashboard
+    description: Estadísticas y datos para el dashboard
+  - name: explore
+    description: Exploradores de IOCs, MITRE ATT&CK y CVEs
+
+paths:
+
+  # ─── Health ────────────────────────────────────────────────────────────
+  /health:
+    get:
+      tags: [health]
+      summary: Health check del servicio
+      operationId: getHealth
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  # ─── Graph ─────────────────────────────────────────────────────────────
+  /graph/summary:
+    get:
+      tags: [graph]
+      summary: Resumen del grafo (nodos y relaciones)
+      operationId: getGraphSummary
+      responses:
+        "200":
+          description: Conteos de nodos y relaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphSummaryResponse"
+
+  /graph/catalog:
+    get:
+      tags: [graph]
+      summary: Catálogo completo del grafo
+      description: Devuelve etiquetas de nodos, tipos de relaciones y claves de propiedades con sus conteos.
+      operationId: getGraphCatalog
+      responses:
+        "200":
+          description: Catálogo del grafo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphCatalogResponse"
+        "503":
+          $ref: "#/components/responses/Neo4jUnavailable"
+
+  /graph/autologin-ticket:
+    get:
+      tags: [graph]
+      summary: Emitir ticket de auto-login para Neo4j
+      description: |
+        Crea un usuario temporal de solo lectura en Neo4j y devuelve
+        las credenciales con TTL. Requiere que `NEO4J_AUTOLOGIN_ENABLED=true`.
+      operationId: getAutologinTicket
+      responses:
+        "200":
+          description: Ticket emitido correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Neo4jAutologinTicket"
+        "503":
+          description: Auto-login deshabilitado o Neo4j no disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+  /graph/run-query:
+    post:
+      tags: [graph]
+      summary: Ejecutar consulta Cypher de solo lectura
+      description: |
+        Ejecuta una consulta Cypher validada contra un allowlist de operaciones
+        de lectura (MATCH, OPTIONAL MATCH, WITH, UNWIND, RETURN, CALL).
+        Las operaciones de escritura se rechazan automáticamente.
+      operationId: runQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunQueryRequest"
+            example:
+              query: "MATCH (n:IPAddress) RETURN n LIMIT 10"
+              params: {}
+              limit: 10
+      responses:
+        "200":
+          description: Resultado de la consulta con datos de grafo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunQueryResponse"
+        "400":
+          description: Consulta inválida o escritura detectada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          $ref: "#/components/responses/Neo4jUnavailable"
+
+  /graph/expand-node:
+    post:
+      tags: [graph]
+      summary: Expandir un nodo y sus vecinos
+      description: Devuelve el nodo dado y todos los nodos/relaciones adyacentes.
+      operationId: expandNode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpandNodeRequest"
+            example:
+              node_id: "4:abcd1234-0000-0000-0000-000000000001:0"
+              limit: 50
+      responses:
+        "200":
+          description: Subgrafo expandido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpandNodeResponse"
+        "404":
+          description: Nodo no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          $ref: "#/components/responses/Neo4jUnavailable"
+
+  # ─── IntelOwl proxy ────────────────────────────────────────────────────
+  /intelowl/health:
+    get:
+      tags: [intelowl]
+      summary: Health check del cliente IntelOwl
+      operationId: getIntelowlHealth
+      responses:
+        "200":
+          description: Estado del upstream intelowl-client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntelowlProxyHealth"
+
+  /intelowl/analyze:
+    post:
+      tags: [intelowl]
+      summary: Analizar un observable vía IntelOwl
+      description: |
+        Proxy hacia `/analyze` del servicio intelowl-client. Si `wait=true`
+        espera el resultado final con polling. Si `mcp=true` también publica
+        en Kafka.
+      operationId: intelowlAnalyze
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntelOwlAnalyzeRequest"
+            example:
+              observable: "8.8.8.8"
+              analyzers: []
+              connectors: []
+              tlp: "CLEAR"
+              wait: true
+              mcp: false
+      responses:
+        "200":
+          description: Resultado del análisis (o job_id si wait=false)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+        "502":
+          description: intelowl-client no disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+  /intelowl/job/{job_id}:
+    get:
+      tags: [intelowl]
+      summary: Obtener metadatos de un job
+      operationId: getIntelowlJob
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 42
+      responses:
+        "200":
+          description: Metadatos del job
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /intelowl/job/{job_id}/result:
+    get:
+      tags: [intelowl]
+      summary: Obtener resultado completo de un job
+      operationId: getIntelowlJobResult
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 42
+      responses:
+        "200":
+          description: Resultado completo del job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  # ─── Risk Score ────────────────────────────────────────────────────────
+  /risk-score:
+    post:
+      tags: [risk]
+      summary: Calcular puntuación de riesgo CTI
+      description: |
+        Aplica la **Skyfall CTI Risk Matrix v1.0**:
+        - VirusTotal × 35 pts
+        - AbuseIPDB × 30 pts
+        - CrowdSec behaviors × 15 pts
+        - Confidence × 10 pts
+        - Reports (sqrt-dampened) × 10 pts
+        - Floor mínimo de 50 si hay señal maliciosa confirmada.
+      operationId: computeRiskScore
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiskScoreRequest"
+            example:
+              vt_malicious: 12
+              confidence: 85
+              abuse_confidence_score: 90
+              total_reports: 50
+              behavior_labels: ["ssh:bruteforce", "http:scan"]
+              any_malicious_signal: true
+              malicious_engines_count: 3
+              suspicious_engines_count: 1
+      responses:
+        "200":
+          description: Puntuación de riesgo calculada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskScoreResponse"
+
+  # ─── Report ────────────────────────────────────────────────────────────
+  /report/pdf:
+    post:
+      tags: [report]
+      summary: Generar informe CTI en PDF
+      description: |
+        Analiza el IOC vía IntelOwl (con `wait=true`, `mcp=true`), construye
+        el contexto del informe y renderiza un PDF con WeasyPrint. Puede tardar
+        varios minutos dependiendo de los analyzers configurados.
+      operationId: generateReportPdf
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+            example:
+              ioc: "185.220.101.45"
+              tlp: "AMBER"
+      responses:
+        "200":
+          description: PDF generado
+          headers:
+            Content-Disposition:
+              description: 'attachment; filename="skyfall-cti-<ioc>.pdf"'
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  # ─── Chat proxy ────────────────────────────────────────────────────────
+  /v1/chat:
+    post:
+      tags: [chat]
+      summary: Proxy de chat hacia LM Studio
+      description: |
+        Reenvía la petición al endpoint `/v1/chat/completions` de LM Studio
+        y transmite la respuesta en streaming (`text/event-stream`).
+      operationId: chatProxy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Payload compatible con la API OpenAI Chat Completions
+              additionalProperties: true
+            example:
+              model: "local-model"
+              messages:
+                - role: "user"
+                  content: "¿Qué es un IOC?"
+              stream: true
+      responses:
+        "200":
+          description: Stream SSE de la respuesta del modelo
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  # ─── Dashboard ─────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      tags: [dashboard]
+      summary: Estadísticas generales del dashboard
+      operationId: getDashboardStats
+      responses:
+        "200":
+          description: IOCs, campañas, vulnerabilidades, ASNs, países, CVEs, malware…
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/search:
+    post:
+      tags: [dashboard]
+      summary: Búsqueda global (IOCs, dominios, CVEs, campañas)
+      operationId: dashboardSearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                  example: "185.220.101"
+                limit:
+                  type: integer
+                  default: 20
+      responses:
+        "200":
+          description: Resultados de búsqueda
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/iocs-geo:
+    get:
+      tags: [dashboard]
+      summary: IOCs con datos geográficos (página 1)
+      operationId: getDashboardIocsGeo
+      responses:
+        "200":
+          description: Países, campañas, ASN types, vectores de ataque, distribución de IOCs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/ioc-vectors:
+    get:
+      tags: [dashboard]
+      summary: Vectores de ataque (página 2)
+      operationId: getDashboardIocVectors
+      responses:
+        "200":
+          description: Últimas IPs analizadas, IPs con patrones de ataque correlacionados
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/intrusion-set:
+    get:
+      tags: [dashboard]
+      summary: Intrusion Sets (página 3)
+      operationId: getDashboardIntrusionSet
+      responses:
+        "200":
+          description: Grupos más peligrosos, aliases
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/ips-domains:
+    get:
+      tags: [dashboard]
+      summary: IPs y Dominios (página 4)
+      operationId: getDashboardIpsDomains
+      responses:
+        "200":
+          description: Dominios recientes, TLDs, resolución dominio→IP, tipos de indicador
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/techniques:
+    get:
+      tags: [dashboard]
+      summary: Técnicas MITRE ATT&CK (página 5)
+      operationId: getDashboardTechniques
+      responses:
+        "200":
+          description: Grupos, técnicas más usadas, mitigaciones, plataformas objetivo
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/cves:
+    get:
+      tags: [dashboard]
+      summary: CVEs (página 6)
+      operationId: getDashboardCves
+      responses:
+        "200":
+          description: Total CVEs, explotadas conocidas, software objetivo, EPSS scores
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/malware:
+    get:
+      tags: [dashboard]
+      summary: Malware (página 7)
+      operationId: getDashboardMalware
+      responses:
+        "200":
+          description: Plataformas, malware compartido, contribuidores, arsenal APT
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/node-status:
+    get:
+      tags: [dashboard]
+      summary: Estado del nodo de datos (página 8)
+      operationId: getDashboardNodeStatus
+      responses:
+        "200":
+          description: Densidad de datos, tipos de nodo, relaciones, nodos sin conectar
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /dashboard/news:
+    get:
+      tags: [dashboard]
+      summary: Últimas 6 noticias de seguridad (caché diario)
+      operationId: getDashboardNews
+      parameters:
+        - name: bust
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Romper caché (cualquier valor)
+      responses:
+        "200":
+          description: Noticias recientes de BleepingComputer, THN, Krebs, Dark Reading, SecurityWeek
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsItem"
+
+  /dashboard/news/all:
+    get:
+      tags: [dashboard]
+      summary: Todas las noticias de los últimos 30 días (caché diario)
+      operationId: getDashboardNewsAll
+      parameters:
+        - name: bust
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Todas las noticias recientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsItem"
+
+  # ─── Explore: IOC ───────────────────────────────────────────────────────
+  /dashboard/explore/stats:
+    get:
+      tags: [explore]
+      summary: Estadísticas del feed de IOCs
+      operationId: getExploreStats
+      responses:
+        "200":
+          description: Total, maliciosos, alta confianza, últimas 24 h
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExploreIocStats"
+
+  /dashboard/explore/feed:
+    get:
+      tags: [explore]
+      summary: Feed paginado de IOCs
+      operationId: getExploreFeed
+      parameters:
+        - name: skip
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [recent, confidence]
+            default: recent
+      responses:
+        "200":
+          description: Lista de IOCs con datos de enriquecimiento
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IocFeedItem"
+
+  /dashboard/explore/search:
+    get:
+      tags: [explore]
+      summary: Buscar IOCs por patrón o IP
+      operationId: searchExploreIoc
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "185.220"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: IOCs coincidentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IocFeedItem"
+
+  /dashboard/explore/ioc-detail:
+    get:
+      tags: [explore]
+      summary: Detalle completo de un IOC
+      operationId: getIocDetail
+      parameters:
+        - name: value
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "8.8.8.8"
+      responses:
+        "200":
+          description: IOC con datos VT, CrowdSec, AbuseIPDB, geo, links
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: IOC no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+
+  # ─── Explore: MITRE ─────────────────────────────────────────────────────
+  /dashboard/explore/mitre/stats:
+    get:
+      tags: [explore]
+      summary: Estadísticas MITRE ATT&CK
+      operationId: getMitreStats
+      responses:
+        "200":
+          description: Total técnicas, actores, malware, mitigaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MitreStats"
+
+  /dashboard/explore/mitre/feed:
+    get:
+      tags: [explore]
+      summary: Feed paginado de técnicas MITRE
+      operationId: getMitreFeed
+      parameters:
+        - name: skip
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [usage, name, id]
+            default: usage
+      responses:
+        "200":
+          description: Técnicas con conteo de actores y malware
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MitreTechniqueItem"
+
+  /dashboard/explore/mitre/search:
+    get:
+      tags: [explore]
+      summary: Buscar técnicas MITRE por nombre o ID
+      operationId: searchMitre
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "T1059"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Técnicas coincidentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MitreTechniqueItem"
+
+  /dashboard/explore/mitre/sidebar:
+    get:
+      tags: [explore]
+      summary: Sidebar MITRE (top actores y malware)
+      operationId: getMitreSidebar
+      responses:
+        "200":
+          description: Top actores, top malware por conteo de técnicas
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  # ─── Explore: CVE ───────────────────────────────────────────────────────
+  /dashboard/explore/cve/stats:
+    get:
+      tags: [explore]
+      summary: Estadísticas de CVEs
+      operationId: getCveStats
+      responses:
+        "200":
+          description: Total, explotadas conocidas, críticas (CVSS≥9), alto EPSS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CveStats"
+
+  /dashboard/explore/cve/feed:
+    get:
+      tags: [explore]
+      summary: Feed paginado de CVEs
+      operationId: getCveFeed
+      parameters:
+        - name: skip
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [cvss, epss, id]
+            default: cvss
+      responses:
+        "200":
+          description: Lista de CVEs con CVSS, EPSS y software objetivo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CveFeedItem"
+
+  /dashboard/explore/cve/search:
+    get:
+      tags: [explore]
+      summary: Buscar CVEs por ID, nombre o software
+      operationId: searchCve
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "CVE-2024-1234"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: CVEs coincidentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CveFeedItem"
+
+  /dashboard/explore/cve/sidebar:
+    get:
+      tags: [explore]
+      summary: Sidebar CVE (software objetivo y CVEs explotadas CISA)
+      operationId: getCveSidebar
+      responses:
+        "200":
+          description: Software más atacado, CVEs en el catálogo CISA KEV
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+# ──────────────────────────────────────────────────────────────────────────
+# Components
+# ──────────────────────────────────────────────────────────────────────────
+components:
+
+  responses:
+    Neo4jUnavailable:
+      description: Neo4j no está disponible
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorDetail"
+    BadGateway:
+      description: Servicio upstream no disponible
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorDetail"
+
+  schemas:
+
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+          example: "Neo4j is not connected"
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: skyfall-api
+        neo4j:
+          type: string
+          enum: [connected, error, not-configured]
+          example: connected
+        intelowl_client_url:
+          type: string
+          example: "http://intelowl-client:8000"
+
+    GraphSummaryResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: skyfall-api
+        nodes:
+          type: integer
+          nullable: true
+          example: 15420
+        relationships:
+          type: integer
+          nullable: true
+          example: 48300
+
+    GraphCatalogResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        nodes:
+          type: integer
+        relationships:
+          type: integer
+        node_labels:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              count:
+                type: integer
+        relationship_types:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              count:
+                type: integer
+        property_keys:
+          type: array
+          items:
+            type: string
+
+    Neo4jAutologinTicket:
+      type: object
+      required: [host, username, password, database, expires_in]
+      properties:
+        host:
+          type: string
+          example: "bolt://localhost:7687"
+        username:
+          type: string
+          example: "skyfall_ro_a1b2c3d4"
+        password:
+          type: string
+          example: "Xy9mNp3kQrLt_vZ2"
+        database:
+          type: string
+          example: neo4j
+        expires_in:
+          type: integer
+          description: TTL en segundos
+          example: 120
+
+    RunQueryRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          example: "MATCH (n:IPAddress) RETURN n LIMIT 5"
+        params:
+          type: object
+          additionalProperties: true
+          default: {}
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+
+    RunQueryResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        keys:
+          type: array
+          items:
+            type: string
+        row_count:
+          type: integer
+        limit:
+          type: integer
+        records:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        graph:
+          $ref: "#/components/schemas/GraphPayload"
+        graph_overview:
+          $ref: "#/components/schemas/GraphOverview"
+
+    ExpandNodeRequest:
+      type: object
+      required: [node_id]
+      properties:
+        node_id:
+          type: string
+          minLength: 1
+          example: "4:abcd1234-0000-0000-0000-000000000001:0"
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+
+    ExpandNodeResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        node_id:
+          type: string
+        row_count:
+          type: integer
+        limit:
+          type: integer
+        graph:
+          $ref: "#/components/schemas/GraphPayload"
+        graph_overview:
+          $ref: "#/components/schemas/GraphOverview"
+
+    GraphPayload:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        relationships:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphRelationship"
+
+    GraphNode:
+      type: object
+      properties:
+        id:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        properties:
+          type: object
+          additionalProperties: true
+
+    GraphRelationship:
+      type: object
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        relationship_type:
+          type: string
+        properties:
+          type: object
+          additionalProperties: true
+
+    GraphOverview:
+      type: object
+      properties:
+        nodes:
+          type: integer
+        relationships:
+          type: integer
+        labels:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              count:
+                type: integer
+        relationship_types:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              count:
+                type: integer
+
+    IntelOwlAnalyzeRequest:
+      type: object
+      required: [observable]
+      properties:
+        observable:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          example: "8.8.8.8"
+        analyzers:
+          type: array
+          items:
+            type: string
+          default: []
+        connectors:
+          type: array
+          items:
+            type: string
+          default: []
+        tlp:
+          type: string
+          enum: [CLEAR, GREEN, AMBER, RED]
+          default: CLEAR
+        wait:
+          type: boolean
+          default: false
+          description: Si true, espera el resultado completo (polling)
+        mcp:
+          type: boolean
+          default: false
+          description: Si true, además publica el resultado en Kafka
+
+    IntelowlProxyHealth:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: skyfall-api
+        upstream:
+          type: string
+          example: intelowl-client
+        upstream_status:
+          type: integer
+          example: 200
+        body:
+          type: object
+          additionalProperties: true
+
+    AnalysisResponse:
+      type: object
+      properties:
+        job_id:
+          type: integer
+          nullable: true
+          example: 42
+        status:
+          type: string
+          example: reported_without_fails
+        result:
+          type: object
+          nullable: true
+          additionalProperties: true
+        stix_bundle:
+          type: object
+          nullable: true
+          additionalProperties: true
+        resolved_ips:
+          type: array
+          nullable: true
+          items:
+            type: object
+            additionalProperties: true
+
+    RiskScoreRequest:
+      type: object
+      properties:
+        vt_malicious:
+          type: integer
+          nullable: true
+          minimum: 0
+          example: 12
+        confidence:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+          example: 85
+        abuse_confidence_score:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+          example: 90
+        total_reports:
+          type: integer
+          nullable: true
+          minimum: 0
+          example: 50
+        behavior_labels:
+          type: array
+          items:
+            type: string
+          default: []
+          example: ["ssh:bruteforce", "http:scan"]
+        any_malicious_signal:
+          type: boolean
+          default: false
+        malicious_engines_count:
+          type: integer
+          minimum: 0
+          default: 0
+        suspicious_engines_count:
+          type: integer
+          minimum: 0
+          default: 0
+
+    RiskScoreResponse:
+      type: object
+      properties:
+        risk_score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 87
+        risk_level:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+          example: HIGH
+        risk_reasons:
+          type: array
+          items:
+            type: string
+          example:
+            - "VirusTotal: 12 engines flagged as malicious (critical)."
+            - "AbuseIPDB confidence score 90/100 contributes 27 risk points."
+        formula:
+          type: string
+          example: "Skyfall CTI Risk Matrix v1.0 (VT×35 + AbuseIPDB×30 + Behaviour×15 + Confidence×10 + Reports×10)"
+
+    ReportRequest:
+      type: object
+      required: [ioc]
+      properties:
+        ioc:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          example: "185.220.101.45"
+        tlp:
+          type: string
+          enum: [CLEAR, GREEN, AMBER, RED]
+          default: CLEAR
+
+    NewsItem:
+      type: object
+      properties:
+        title:
+          type: string
+        link:
+          type: string
+          format: uri
+        published:
+          type: string
+        source:
+          type: string
+
+    ExploreIocStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        malicious:
+          type: integer
+        high_confidence:
+          type: integer
+        recent_24h:
+          type: integer
+
+    IocFeedItem:
+      type: object
+      properties:
+        value:
+          type: string
+        type:
+          type: string
+        confidence:
+          type: integer
+        malicious:
+          type: boolean
+        country_code:
+          type: string
+        isp:
+          type: string
+        last_seen:
+          type: string
+
+    MitreStats:
+      type: object
+      properties:
+        total_techniques:
+          type: integer
+        total_actors:
+          type: integer
+        total_malware:
+          type: integer
+        total_mitigations:
+          type: integer
+
+    MitreTechniqueItem:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "T1059"
+        name:
+          type: string
+          example: "Command and Scripting Interpreter"
+        actor_count:
+          type: integer
+        malware_count:
+          type: integer
+
+    CveStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        known_exploited:
+          type: integer
+        critical:
+          type: integer
+          description: CVSS ≥ 9.0
+        high_epss:
+          type: integer
+
+    CveFeedItem:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "CVE-2024-12345"
+        cvss:
+          type: number
+          format: float
+        epss:
+          type: number
+          format: float
+        description:
+          type: string
+        targeted_software:
+          type: array
+          items:
+            type: string
+        known_exploited:
+          type: boolean

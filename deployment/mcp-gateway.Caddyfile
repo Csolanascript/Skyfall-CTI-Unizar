@@ -1,0 +1,47 @@
+# ============================================================================
+#  MCP Gateway — Caddy
+#  Valida el header `Authorization: Bearer <token>` y hace reverse proxy a
+#  los puentes MCP (mcp-proxy → MCP STDIO server). Cada puerto tiene un
+#  token distinto para poder revocarlos independientemente.
+#
+#  `flush_interval -1` desactiva el buffering: imprescindible para SSE.
+# ============================================================================
+
+{
+	auto_https off
+	admin off
+}
+
+# --- MCP Neo4j ---------------------------------------------------------------
+:9001 {
+	@authorized header Authorization "Bearer {$MCP_NEO4J_TOKEN}"
+
+	handle @authorized {
+		reverse_proxy mcp-neo4j-bridge:9001 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond "Unauthorized" 401 {
+			close
+		}
+	}
+}
+
+# --- MCP IntelOwl (intel_owl_skyfall_cti en Bifrost) -------------------------
+:9002 {
+	@authorized header Authorization "Bearer {$MCP_FETCH_TOKEN}"
+
+	handle @authorized {
+		reverse_proxy mcp-intelowl-bridge:9002 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond "Unauthorized" 401 {
+			close
+		}
+	}
+}

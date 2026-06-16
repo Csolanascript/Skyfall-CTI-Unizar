@@ -42,6 +42,7 @@ from pyintelowl import IntelOwl, IntelOwlClientException
 
 from stix_converter import job_to_stix_bundle
 from opencti_integration import OPENCTI_PUSH_ENABLED, push_job_to_opencti
+from xsiam_integration import XSIAM_PUSH_ENABLED, push_job_to_xsiam
 
 # ──────────────────────────────────────────────────────────────────────
 #  Configuración (env vars)
@@ -609,6 +610,33 @@ async def _push_to_opencti(
 
 
 # ──────────────────────────────────────────────────────────────────────
+#  Publicación en XSIAM (integración personalizada, env-gated)
+# ──────────────────────────────────────────────────────────────────────
+async def _push_to_xsiam(
+    observable: str,
+    job_result: Dict[str, Any],
+    stix_bundle: Dict[str, Any] | None,
+    tlp: str,
+) -> None:
+    """Empuja el resultado del análisis a XSIAM como IOC.
+
+    El cliente XSIAM es async nativo (aiohttp), a diferencia de pycti en
+    _push_to_opencti, así que aquí no hace falta executor. Gobernado por
+    XSIAM_PUSH_ENABLED; si está desactivado, push_job_to_xsiam es no-op.
+    """
+    if not XSIAM_PUSH_ENABLED:
+        return
+    try:
+        summary = await push_job_to_xsiam(observable, job_result, stix_bundle, tlp=tlp)
+        if summary.get("pushed"):
+            log.info("→ XSIAM: %s indicador insertado/actualizado (rule_id=%s)", observable, summary.get("rule_id"))
+        elif summary.get("error"):
+            log.warning("→ XSIAM: %s no insertado: %s", observable, summary["error"])
+    except Exception as exc:  # pragma: no cover - nunca debe tumbar el análisis
+        log.warning("Push a XSIAM falló para %s: %s", observable, exc)
+
+
+# ──────────────────────────────────────────────────────────────────────
 #  Consumidor Kafka (background task)
 # ──────────────────────────────────────────────────────────────────────
 async def _kafka_consumer_loop():
@@ -733,6 +761,11 @@ async def _process_single(
 
         _publish_result(KAFKA_OUTPUT_TOPIC, observable, payload)
         await _push_to_opencti(
+            observable, result,
+            payload.get("stix_bundle") if isinstance(payload, dict) else stix_bundle,
+            tlp,
+        )
+        await _push_to_xsiam(
             observable, result,
             payload.get("stix_bundle") if isinstance(payload, dict) else stix_bundle,
             tlp,
@@ -888,7 +921,8 @@ async def _analyze_api(
                 resolved_ips_geo.append(geo_entry)
 
             _publish_result(KAFKA_OUTPUT_TOPIC, observable, kafka_payload)
-            await _push_to_opencti(observable, result, stix, tlp)
+            asyncio.create_task(_push_to_opencti(observable, result, stix, tlp))
+            asyncio.create_task(_push_to_xsiam(observable, result, stix, tlp))
             return AnalysisResponse(
                 job_id=result.get("job_id") or result.get("id"),
                 status=result.get("status", "unknown"),
@@ -908,6 +942,7 @@ async def _analyze_api(
                 except Exception as exc:
                     log.warning("STIX conversion falló en /analyze: %s", exc)
             await _push_to_opencti(observable, result, stix, tlp)
+            await _push_to_xsiam(observable, result, stix, tlp)
             return AnalysisResponse(
                 job_id=result.get("job_id") or result.get("id"),
                 status=result.get("status", "unknown"),

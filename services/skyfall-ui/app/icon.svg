@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" fill="#000000"/>
+  <line x1="2" y1="2" x2="8" y2="2" stroke="#FF0033" stroke-width="2"/>
+  <line x1="2" y1="2" x2="2" y2="8" stroke="#FF0033" stroke-width="2"/>
+  <line x1="30" y1="2" x2="24" y2="2" stroke="#FF0033" stroke-width="2"/>
+  <line x1="30" y1="2" x2="30" y2="8" stroke="#FF0033" stroke-width="2"/>
+  <line x1="2" y1="30" x2="8" y2="30" stroke="#FF0033" stroke-width="2"/>
+  <line x1="2" y1="30" x2="2" y2="24" stroke="#FF0033" stroke-width="2"/>
+  <line x1="30" y1="30" x2="24" y2="30" stroke="#FF0033" stroke-width="2"/>
+  <line x1="30" y1="30" x2="30" y2="24" stroke="#FF0033" stroke-width="2"/>
+  <text x="16" y="22" text-anchor="middle" font-family="monospace" font-size="18" font-weight="900" fill="#FF0033">S</text>
+</svg>

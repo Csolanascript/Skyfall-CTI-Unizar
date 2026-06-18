@@ -117,6 +117,29 @@ MATCH (n) RETURN labels(n), count(n) ORDER BY count(n) DESC LIMIT 20
 
 ---
 
+## Paso 6 — Rotar credenciales DENTRO de los servicios (post-restore)
+
+> **Importante:** la mayoría de credenciales viven *dentro* de los volúmenes,
+> no en el `.env`. Cambiar el `.env` antes de restaurar **no las rota**: tras
+> el restore siguen activas las del despliegue origen. Hay que rotarlas dentro
+> de cada servicio y *después* actualizar el `.env` con los valores nuevos.
+
+| Servicio | Dónde vive la credencial | Cómo rotarla |
+|---|---|---|
+| **Neo4j** | Datastore (`unizar_neo4j_data`) | `docker exec -it deployment-neo4j-1 cypher-shell -u neo4j -p '<password-antigua>'` y ejecutar `ALTER CURRENT USER SET PASSWORD FROM '<antigua>' TO '<nueva>';` → actualizar `NEO4J_PASSWORD` y `NEO4J_AUTH` en `.env` |
+| **IntelOwl API key** | Postgres (`unizar_intelowl_pg_data`) | Django admin (`http://localhost:8002/admin/durin/authtoken/`): borrar el token antiguo, crear uno nuevo → copiar a `INTELOWL_API_KEY` en `.env` y re-guardar en las credenciales de n8n que lo usen |
+| **IntelOwl DB** | Volumen de Postgres | `docker exec -it <intelowl-db> psql -U intelowl -d intel_owl_db -c "ALTER USER intelowl WITH PASSWORD '<nueva>';"` → actualizar `INTELOWL_DB_PASSWORD` en `.env` y reiniciar los contenedores de IntelOwl |
+| **n8n usuario/login** | Volumen (`unizar_n8n_data`) | `N8N_DEFAULT_USER_*` solo aplica en el primer arranque; cambiar email/password desde la UI de n8n (Settings → Personal) |
+| **Credenciales de workflows n8n** | Cifradas en el volumen | Revisar cada credencial guardada en n8n y sustituir los secretos del origen (API key IntelOwl, tokens, etc.) |
+| **Superusuario IntelOwl** | Postgres | En modo DEBUG se crea `admin/admin`; cambiar la password desde Django admin o desactivar `DEBUG`/`DJANGO_TEST_SERVER` |
+
+Las claves de **proveedores externos** (GitHub, xAI/Grok, NVD, OTX, Telegram,
+Elastic) no se rotan generando un valor aleatorio: hay que **emitir claves
+nuevas en cada proveedor** con la cuenta de la nueva organización y revocar
+las antiguas.
+
+---
+
 ## Notas de seguridad
 
 - El directorio de backup **no debe subirse a git** (ya está en `.gitignore`)

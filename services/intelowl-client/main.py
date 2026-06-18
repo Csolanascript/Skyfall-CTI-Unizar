@@ -217,8 +217,14 @@ async def _analyze_file(
 
 
 async def _poll_job(job_id: int) -> Dict[str, Any]:
-    """Hace polling del estado de un job hasta que finaliza."""
+    """Hace polling del estado de un job hasta que finaliza o expira POLL_TIMEOUT_SEC.
+
+    Si el job no alcanza estado terminal en POLL_TIMEOUT_SEC se devuelve tal
+    cual (con los analyzer_reports completados hasta ese momento) en vez de
+    bloquear el slot del consumer indefinidamente.
+    """
     loop = asyncio.get_running_loop()
+    deadline = loop.time() + POLL_TIMEOUT_SEC
     while True:
         job = await loop.run_in_executor(
             None,
@@ -226,6 +232,12 @@ async def _poll_job(job_id: int) -> Dict[str, Any]:
         )
         status = job.get("status", "")
         if _is_terminal_job_status(status):
+            return job
+        if loop.time() >= deadline:
+            log.warning(
+                "Job %s sigue en estado '%s' tras %.0fs; se devuelve resultado parcial",
+                job_id, status, POLL_TIMEOUT_SEC,
+            )
             return job
         await asyncio.sleep(POLL_INTERVAL_SEC)
 

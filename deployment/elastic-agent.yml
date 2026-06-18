@@ -5,7 +5,7 @@ outputs:
     type: elasticsearch
     hosts:
       - http://elasticsearch:9200
-    api_key: IdSRrpwBUgSQrdkuilNX:02b97TNE51kUXtGnBD0U9Q
+    api_key: ${ELASTICSEARCH_API_KEY}
     preset: balanced
 output_permissions:
   default:

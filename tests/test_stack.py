@@ -39,6 +39,9 @@ COMPOSE_DIR = os.environ.get("COMPOSE_DIR", ".")  # Se ejecuta desde /deployment
 _PROJECT = os.environ.get("COMPOSE_PROJECT_NAME", "deployment")
 DOCKER_NETWORK = f"{_PROJECT}_skyfall_backbone"
 
+# Credenciales de Neo4j: se leen del entorno (mismo .env que el compose).
+_NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD", "skyfall2026")
+
 # Puertos expuestos al host
 PORTS = {
     #"elasticsearch": 9200,
@@ -174,7 +177,7 @@ class TestNeo4j:
             "python", "-c",
             (
                 "from neo4j import GraphDatabase; "
-                "d = GraphDatabase.driver('bolt://neo4j:7687', auth=('neo4j','skyfall2026')); "
+                f"d = GraphDatabase.driver('bolt://neo4j:7687', auth=('neo4j','{_NEO4J_PASSWORD}')); "
                 "s = d.session(); "
                 "r = s.run('RETURN 1 AS n').single(); "
                 "print(r['n']); "
@@ -690,7 +693,7 @@ class TestNetworkConnectivity:
             "consumer-neo4j",
             "python", "-c",
             "from neo4j import GraphDatabase; "
-            "d = GraphDatabase.driver('bolt://neo4j:7687', auth=('neo4j','skyfall2026')); "
+            f"d = GraphDatabase.driver('bolt://neo4j:7687', auth=('neo4j','{_NEO4J_PASSWORD}')); "
             "s = d.session(); "
             "r = s.run('RETURN 42 AS n').single(); "
             "print(r['n']); "

@@ -170,10 +170,10 @@ function formatRagResults(results: RagResult[], query: string): string {
   return md;
 }
 
-// ── Nologin corporate logo ────────────────────────────────────────────────────
+// ── Universidad de Zaragoza logo ──────────────────────────────────────────────
 function NologinLogo({ height = 26 }: { height?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/nologin-logo.webp" alt="NoLogin" height={height} style={{ objectFit: "contain", display: "block", flexShrink: 0, filter: "none" }} />;
+  return <img src="/unizar-logo.png" alt="Universidad de Zaragoza" height={height} style={{ objectFit: "contain", display: "block", flexShrink: 0, filter: "brightness(0) invert(1)" }} />;
 }
 
 // ── Bracket corners ───────────────────────────────────────────────────────────

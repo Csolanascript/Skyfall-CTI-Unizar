@@ -372,8 +372,8 @@ export default function LandingPage() {
               </a>
             ))}
           </div>
-          {/* nologin collab — navbar */}
-          <a href="https://nologin.es/en/" target="_blank" rel="noopener noreferrer"
+          {/* unizar collab — navbar */}
+          <a href="https://www.unizar.es" target="_blank" rel="noopener noreferrer"
             style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px', border: '1px solid rgba(255,255,255,0.08)', textDecoration: 'none', transition: 'border-color 200ms' }}
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = RD }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)' }}
@@ -454,7 +454,7 @@ export default function LandingPage() {
                 <Brackets color={R} size={8} />
                 EXPLORE PIPELINE
               </a>
-              <a href="https://nologin.es/en/contact" target="_blank" rel="noopener noreferrer" style={{
+              <a href="https://www.unizar.es/universidad/contacta" target="_blank" rel="noopener noreferrer" style={{
                 padding: '12px 32px', border: `1px solid ${RD}`, color: R,
                 textDecoration: 'none', fontSize: 12, letterSpacing: '0.22em',
                 transition: 'all 200ms',
@@ -482,10 +482,10 @@ export default function LandingPage() {
               ))}
             </div>
           </div>
-          {/* nologin collab — hero */}
+          {/* unizar collab — hero */}
           <div style={{ marginTop: 36, display: 'flex', alignItems: 'center', gap: 12, zIndex: 6 }}>
             <span style={{ fontSize: 9, color: '#4a4a4a', letterSpacing: '0.22em' }}>IN COLLABORATION WITH</span>
-            <a href="https://nologin.es/en/" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', opacity: 0.7, transition: 'opacity 200ms' }}
+            <a href="https://www.unizar.es" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', opacity: 0.7, transition: 'opacity 200ms' }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = '1' }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '0.7' }}
             >
@@ -783,7 +783,7 @@ export default function LandingPage() {
           <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
             <div style={{ fontSize: 9, color: '#4a4a4a', letterSpacing: '0.28em' }}>DEVELOPED IN COLLABORATION WITH</div>
             <a
-              href="https://nologin.es/en/"
+              href="https://www.unizar.es"
               target="_blank"
               rel="noopener noreferrer"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 14, padding: '14px 28px', border: `1px solid ${RD}`, textDecoration: 'none', position: 'relative', transition: 'all 200ms' }}

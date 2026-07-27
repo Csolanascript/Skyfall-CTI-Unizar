@@ -3054,7 +3054,7 @@ export default function ObservableAnalyzerPage({
     <div class="cover-sub" style="margin-top:0.25em">Generated: ${now}</div>
   </div>
   <div class="cover-right">
-    <img src="/nologin-logo.webp" alt="Skyfall CTI" />
+    <img src="/unizar-logo.png" alt="Universidad de Zaragoza" style="filter:brightness(0) invert(1)" />
     <div class="cover-meta">Job #${dashboardSummary.jobId ?? "—"} &nbsp;·&nbsp; ${dashboardSummary.status}${dashboardSummary.playbook ? `<br/>${dashboardSummary.playbook}` : ""}</div>
   </div>
 </div>
@@ -3257,7 +3257,7 @@ ${localFindingsHtml}
         <header data-anim="header" className={styles.header}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/nologin-logo.webp" alt="NoLogin" style={{ height: 28, objectFit: "contain", flexShrink: 0, filter: "none" }} />
+            <img src="/unizar-logo.png" alt="Universidad de Zaragoza" style={{ height: 28, objectFit: "contain", flexShrink: 0, filter: "brightness(0) invert(1)" }} />
             <div style={{ width: 1, height: 28, background: "rgba(128,128,128,0.2)", flexShrink: 0 }} />
             <div className={styles.headerMeta}>
               <p className={styles.eyebrow}>Skyfall CTI</p>

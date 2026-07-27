@@ -9,13 +9,21 @@ interface Props {
 
 export default function NologinLogo({ height = 26, style }: Props) {
   const { isDark } = useTheme();
-  const src = isDark ? "/nologin-logo-dark.png" : "/nologin-logo-light.png";
   // eslint-disable-next-line @next/next/no-img-element
   return (
     <img
-      src={src}
-      alt="NoLogin"
-      style={{ height, objectFit: "contain", flexShrink: 0, display: "block", ...style }}
+      src="/unizar-logo.png"
+      alt="Universidad de Zaragoza"
+      style={{
+        height,
+        objectFit: "contain",
+        flexShrink: 0,
+        display: "block",
+        // The Unizar logo has dark blue color that works on light backgrounds.
+        // On dark backgrounds we invert it to make it visible.
+        filter: isDark ? "brightness(0) invert(1)" : "none",
+        ...style,
+      }}
     />
   );
 }
